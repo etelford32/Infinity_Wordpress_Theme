@@ -48,8 +48,14 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           extensions: mysqli, mbstring, dom, gd
-          tools: wp-cli
           coverage: none
+      - name: Install and verify the official WP-CLI phar
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 15 --max-time 60 \
+            https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar \
+            --output "$RUNNER_TEMP/wp-cli.phar"
+          php "$RUNNER_TEMP/wp-cli.phar" --info
       - name: Lint theme PHP and editor JavaScript
         run: |
           set -euo pipefail
@@ -60,11 +66,12 @@ jobs:
           WP_VERSION: ${{ matrix.wordpress }}
         run: |
           set -euo pipefail
-          wp core download --path="$RUNNER_TEMP/infinity-wordpress" --version="$WP_VERSION"
-          wp config create --path="$RUNNER_TEMP/infinity-wordpress" --dbname=infinity_test --dbuser=root --dbpass=infinity-test-only --dbhost=127.0.0.1:3306
-          wp core install --path="$RUNNER_TEMP/infinity-wordpress" --url=http://infinity.test --title="Infinity test site" --admin_user=fixture-admin --admin_password=fixture-only --admin_email=fixture@example.test --skip-email
+          php "$RUNNER_TEMP/wp-cli.phar" core download --path="$RUNNER_TEMP/infinity-wordpress" --version="$WP_VERSION"
+          php "$RUNNER_TEMP/wp-cli.phar" config create --path="$RUNNER_TEMP/infinity-wordpress" --dbname=infinity_test --dbuser=root --dbpass=infinity-test-only --dbhost=127.0.0.1:3306
+          php "$RUNNER_TEMP/wp-cli.phar" core install --path="$RUNNER_TEMP/infinity-wordpress" --url=http://infinity.test --title="Infinity test site" --admin_user=fixture-admin --admin_password=fixture-only --admin_email=fixture@example.test --skip-email
           ln -s "$GITHUB_WORKSPACE" "$RUNNER_TEMP/infinity-wordpress/wp-content/themes/infinity"
-          wp theme activate infinity --path="$RUNNER_TEMP/infinity-wordpress"
+          php "$RUNNER_TEMP/wp-cli.phar" theme activate infinity --path="$RUNNER_TEMP/infinity-wordpress"
+          php "$RUNNER_TEMP/wp-cli.phar" rewrite structure '/%postname%/' --path="$RUNNER_TEMP/infinity-wordpress"
       - name: Exercise real WordPress queries, head output and editor saves
         run: |
           INFINITY_SEO_TESTING=1 WP_TEST_ROOT="$RUNNER_TEMP/infinity-wordpress" php tools/seo-metadata-test.php

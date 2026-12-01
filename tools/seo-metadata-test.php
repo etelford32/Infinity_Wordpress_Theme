@@ -19,6 +19,7 @@ if (!defined('ABSPATH')) {
         throw new RuntimeException('WP_TEST_ROOT must point to an installed WordPress instance.');
     }
     $_SERVER['HTTP_HOST'] = $_SERVER['HTTP_HOST'] ?? 'localhost';
+    $_SERVER['SERVER_NAME'] = $_SERVER['SERVER_NAME'] ?? (parse_url('http://' . $_SERVER['HTTP_HOST'], PHP_URL_HOST) ?: 'localhost');
     $_SERVER['REQUEST_URI'] = '/';
     $_SERVER['REQUEST_METHOD'] = 'GET';
     require $infinity_test_root . '/wp-load.php';
@@ -335,10 +336,13 @@ try {
         wp_set_post_terms($id, array($term['term_id']), 'category');
     }
     $category_url = get_term_link($term['term_id'], 'category');
-    $infinity_test->visit(array('cat' => $term['term_id'], 'posts_per_page' => 1, 'paged' => 2), $category_url . 'page/2/?utm_source=test');
+    $category_page_url = wp_parse_url($category_url, PHP_URL_QUERY)
+        ? add_query_arg('paged', 2, $category_url)
+        : trailingslashit($category_url) . 'page/2/';
+    $infinity_test->visit(array('cat' => $term['term_id'], 'posts_per_page' => 1, 'paged' => 2), add_query_arg('utm_source', 'test', $category_page_url));
     $html = $infinity_test->capture();
     $infinity_test->same('Articles about station activation.', $infinity_test->value($html, 'description'), 'Archive description comes from the term, not its first post');
-    $infinity_test->same(trailingslashit($category_url) . 'page/2/', $infinity_test->value($html, 'og:url'), 'Archive canonical preserves page two and omits tracking parameters');
+    $infinity_test->same($category_page_url, $infinity_test->value($html, 'og:url'), 'Archive canonical preserves page two and omits tracking parameters');
     $infinity_test->check(!empty($infinity_test->node($html, 'CollectionPage')) && !$infinity_test->node($html, 'BlogPosting'), 'Archives receive collection metadata');
     $infinity_test->visit(array('posts_per_page' => 1, 'paged' => 2), home_url('/page/2/?utm_source=test'));
     $html = $infinity_test->capture();
