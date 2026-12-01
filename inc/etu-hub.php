@@ -398,7 +398,7 @@ add_action('wp_enqueue_scripts', 'infinity_etu_hub_assets', 21);
  * schema.org for the hub: the game as a VideoGame, plus the FAQ.
  */
 function infinity_etu_hub_schema() {
-    if (!infinity_is_etu_hub() || defined('WPSEO_VERSION') || class_exists('RankMath') || defined('AIOSEO_VERSION')) {
+    if (!infinity_is_etu_hub() || !infinity_seo_schema_enabled()) {
         return;
     }
     $urls  = infinity_property_urls();
@@ -406,9 +406,10 @@ function infinity_etu_hub_schema() {
     $game  = array(
         '@context'            => 'https://schema.org',
         '@type'               => 'VideoGame',
+        '@id'                 => infinity_seo_canonical_url() . '#game',
         'name'                => 'Explore the Universe 2175',
         'url'                 => trailingslashit($urls['etu']),
-        'sameAs'              => array($steam, get_permalink()),
+        'sameAs'              => array($steam, infinity_seo_canonical_url()),
         'image'               => infinity_etu_img('hero-megabot-chase.webp'),
         'description'         => __('Discover new worlds, chart a course for the unknown and rebel against the evil robots: an open-galaxy space action-RPG with a new galaxy every run, real black holes and solar storms, and a crystal AI companion who learns who you are.', 'infinity'),
         'genre'               => array('Action RPG', 'Space', 'Exploration', 'Procedural Generation', 'Sci-fi'),
@@ -431,6 +432,7 @@ function infinity_etu_hub_schema() {
     $faq = array(
         '@context'   => 'https://schema.org',
         '@type'      => 'FAQPage',
+        '@id'        => infinity_seo_canonical_url() . '#faq',
         'mainEntity' => array(),
     );
     foreach (infinity_etu_hub_faq() as $q => $a) {
@@ -441,7 +443,7 @@ function infinity_etu_hub_schema() {
         );
     }
     foreach (array($game, $faq) as $schema) {
-        printf('<script type="application/ld+json">%s</script>' . "\n", wp_json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+        infinity_seo_print_json_ld($schema);
     }
 }
 add_action('wp_head', 'infinity_etu_hub_schema', 7);
@@ -451,7 +453,7 @@ add_action('wp_head', 'infinity_etu_hub_schema', 7);
  * screenshot, when no featured image is set.
  */
 function infinity_etu_hub_og_image($image) {
-    if (infinity_is_etu_hub() && !has_post_thumbnail()) {
+    if (infinity_is_etu_hub() && !has_post_thumbnail(get_queried_object_id())) {
         return infinity_etu_hub_art();
     }
     return $image;

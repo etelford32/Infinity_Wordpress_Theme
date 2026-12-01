@@ -529,10 +529,10 @@ function infinity_the_post_header_media($post_id = null) {
  * SEO plugin owns the head.
  */
 function infinity_header_video_og() {
-    if (!is_singular('post') || defined('WPSEO_VERSION') || class_exists('RankMath') || defined('AIOSEO_VERSION')) {
+    if (!is_singular('post') || !infinity_seo_output_allowed()) {
         return;
     }
-    $media = infinity_header_media();
+    $media = infinity_header_media(get_queried_object_id());
     if ($media['youtube']) {
         printf('<meta property="og:video" content="%s">' . "\n", esc_url('https://www.youtube.com/embed/' . $media['youtube']));
         echo '<meta property="og:video:type" content="text/html">' . "\n";
@@ -562,7 +562,7 @@ function infinity_header_video_schema($post_id = null) {
     $schema = array(
         '@type'        => 'VideoObject',
         'name'         => get_the_title($post_id),
-        'description'  => wp_strip_all_tags(get_the_excerpt($post_id)) ?: get_the_title($post_id),
+        'description'  => infinity_seo_description(get_post($post_id)) ?: get_the_title($post_id),
         'uploadDate'   => get_the_date('c', $post_id),
         'thumbnailUrl' => $thumb ?: get_template_directory_uri() . '/screenshot.png',
     );

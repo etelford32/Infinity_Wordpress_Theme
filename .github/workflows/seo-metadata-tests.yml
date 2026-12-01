@@ -1,0 +1,70 @@
+name: SEO metadata integration
+
+on:
+  pull_request:
+    paths:
+      - 'functions.php'
+      - 'inc/seo-*.php'
+      - 'inc/etu-hub.php'
+      - 'inc/parkers-hub.php'
+      - 'inc/parkers-sims.php'
+      - 'inc/post-media.php'
+      - 'assets/js/admin-seo.js'
+      - 'tools/seo-metadata-test.php'
+      - '.github/workflows/seo-metadata-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  wordpress:
+    name: WordPress ${{ matrix.wordpress }} / PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - php: '8.0'
+            wordpress: '6.0'
+          - php: '8.3'
+            wordpress: 'latest'
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: infinity-test-only
+          MYSQL_DATABASE: infinity_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -pinfinity-test-only"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=6
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mysqli, mbstring, dom, gd
+          tools: wp-cli
+          coverage: none
+      - name: Lint theme PHP and editor JavaScript
+        run: |
+          set -euo pipefail
+          while IFS= read -r -d '' file; do php -l "$file"; done < <(find . -name '*.php' -not -path './frontend/*' -not -path './.git/*' -print0)
+          node --check assets/js/admin-seo.js
+      - name: Install a disposable WordPress site
+        env:
+          WP_VERSION: ${{ matrix.wordpress }}
+        run: |
+          set -euo pipefail
+          wp core download --path="$RUNNER_TEMP/infinity-wordpress" --version="$WP_VERSION"
+          wp config create --path="$RUNNER_TEMP/infinity-wordpress" --dbname=infinity_test --dbuser=root --dbpass=infinity-test-only --dbhost=127.0.0.1:3306
+          wp core install --path="$RUNNER_TEMP/infinity-wordpress" --url=http://infinity.test --title="Infinity test site" --admin_user=fixture-admin --admin_password=fixture-only --admin_email=fixture@example.test --skip-email
+          ln -s "$GITHUB_WORKSPACE" "$RUNNER_TEMP/infinity-wordpress/wp-content/themes/infinity"
+          wp theme activate infinity --path="$RUNNER_TEMP/infinity-wordpress"
+      - name: Exercise real WordPress queries, head output and editor saves
+        run: |
+          INFINITY_SEO_TESTING=1 WP_TEST_ROOT="$RUNNER_TEMP/infinity-wordpress" php tools/seo-metadata-test.php

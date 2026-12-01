@@ -1,6 +1,6 @@
 # 🌌 Infinity WordPress Theme
 
-**Version:** 3.0.0
+**Version:** 3.23.0
 **Author:** Elliot Telford
 **License:** GPL v2 or later
 **Live site:** [elliottelford.com](https://elliottelford.com)
@@ -95,9 +95,17 @@ React frontend for running physics simulations.
   crossfading page transitions
 
 ### SEO layer (no SEO plugin required)
-- Meta description + Open Graph tags, JSON-LD structured data (WebSite,
-  Article, BreadcrumbList), and canonical URLs for archive views — all of
-  which stand down automatically if Yoast, RankMath, or AIOSEO is active
+- **SEO & Social Sharing** controls in the post/page editor: SEO title, meta
+  description, social title/description, Media Library image, and generated
+  structured-data type. Empty fields use automatic values.
+- Site-wide defaults in **Appearance → Customize → SEO & Social Sharing**:
+  homepage description, sharing image, X / Twitter account, and visible
+  metadata-provider status.
+- Meta descriptions, complete Open Graph and X / Twitter tags, JSON-LD
+  (WebSite, WebPage, BlogPosting/Article, BreadcrumbList), and paginated
+  canonical URLs. Automatic mode yields to Yoast, Rank Math, AIOSEO, SEOPress,
+  or The SEO Framework. Protected content is excluded. See the
+  [metadata guide](docs/SEO_METADATA.md) for controls, fallbacks and verification.
 - `noindex, follow` on thin views: date/author/search/attachment pages, tag
   and post-format archives
 - Attachment pages disabled entirely; legacy attachment URLs 301 to the file
