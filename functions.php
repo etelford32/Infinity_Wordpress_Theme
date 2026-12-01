@@ -11,7 +11,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Theme version
-define('INFINITY_VERSION', '3.22.0');
+define('INFINITY_VERSION', '3.23.0');
 
 // Theme directory paths
 define('INFINITY_DIR', get_template_directory());
@@ -978,6 +978,8 @@ require_once INFINITY_DIR . '/inc/mailer.php';
 require_once INFINITY_DIR . '/inc/subscribe.php';
 require_once INFINITY_DIR . '/inc/icons.php';
 require_once INFINITY_DIR . '/inc/seo-cleanup.php';
+require_once INFINITY_DIR . '/inc/seo-metadata.php';
+require_once INFINITY_DIR . '/inc/seo-editor.php';
 require_once INFINITY_DIR . '/inc/analytics-rum.php';
 require_once INFINITY_DIR . '/inc/analytics-hero.php';
 require_once INFINITY_DIR . '/inc/ga-events.php';
@@ -1677,121 +1679,6 @@ function infinity_front_page_customize_register($wp_customize) {
 add_action('customize_register', 'infinity_front_page_customize_register');
 
 /**
- * Basic SEO tags: meta description, Open Graph, Twitter card.
- *
- * Skipped automatically when a dedicated SEO plugin (Yoast, Rank Math,
- * All in One SEO) is active so we never emit duplicate tags.
- */
-function infinity_seo_meta_tags() {
-    if (defined('WPSEO_VERSION') || class_exists('RankMath') || defined('AIOSEO_VERSION')) {
-        return;
-    }
-
-    $title = wp_get_document_title();
-
-    if (is_front_page()) {
-        $description = get_bloginfo('description');
-        $url         = home_url('/');
-        $image       = get_template_directory_uri() . '/screenshot.png';
-        $type        = 'website';
-    } elseif (is_singular()) {
-        $description = get_the_excerpt() ? wp_trim_words(get_the_excerpt(), 30) : get_bloginfo('description');
-        $url         = get_permalink();
-        $image       = get_the_post_thumbnail_url(null, 'large') ?: get_template_directory_uri() . '/screenshot.png';
-        $type        = 'article';
-    } else {
-        return;
-    }
-
-    /** Lets a template supply its own social card image (e.g. the ETU hub). */
-    $image = apply_filters('infinity_og_image', $image);
-
-    printf('<meta name="description" content="%s">' . "\n", esc_attr($description));
-    printf('<meta property="og:title" content="%s">' . "\n", esc_attr($title));
-    printf('<meta property="og:description" content="%s">' . "\n", esc_attr($description));
-    printf('<meta property="og:url" content="%s">' . "\n", esc_url($url));
-    printf('<meta property="og:type" content="%s">' . "\n", esc_attr($type));
-    printf('<meta property="og:site_name" content="%s">' . "\n", esc_attr(get_bloginfo('name')));
-    printf('<meta property="og:image" content="%s">' . "\n", esc_url($image));
-    printf('<meta property="og:locale" content="%s">' . "\n", esc_attr(get_locale()));
-    if (is_singular('post')) {
-        printf('<meta property="article:published_time" content="%s">' . "\n", esc_attr(get_the_date('c')));
-        printf('<meta property="article:modified_time" content="%s">' . "\n", esc_attr(get_the_modified_date('c')));
-    }
-    echo '<meta name="twitter:card" content="summary_large_image">' . "\n";
-}
-add_action('wp_head', 'infinity_seo_meta_tags', 5);
-
-/**
- * JSON-LD structured data: WebSite + Person on the front page,
- * Article on single posts. Skipped when an SEO plugin is active.
- */
-function infinity_seo_json_ld() {
-    if (defined('WPSEO_VERSION') || class_exists('RankMath') || defined('AIOSEO_VERSION')) {
-        return;
-    }
-
-    $schema = array();
-
-    if (is_front_page()) {
-        $schema[] = array(
-            '@context'        => 'https://schema.org',
-            '@type'           => 'WebSite',
-            'name'            => get_bloginfo('name'),
-            'url'             => home_url('/'),
-            'description'     => get_bloginfo('description'),
-            'potentialAction' => array(
-                '@type'       => 'SearchAction',
-                'target'      => home_url('/?s={search_term_string}'),
-                'query-input' => 'required name=search_term_string',
-            ),
-        );
-        $schema[] = array(
-            '@context' => 'https://schema.org',
-            '@type'    => 'Person',
-            'name'     => 'Elliot Telford',
-            'url'      => home_url('/'),
-            'sameAs'   => array_filter(array(
-                get_option('infinity_steam_url', ''),
-                get_option('infinity_landscaping_url', 'https://telfordlandscaping.com'),
-            )),
-        );
-    } elseif (is_singular('post')) {
-        $schema[] = array(
-            '@context'      => 'https://schema.org',
-            '@type'         => 'Article',
-            'headline'      => get_the_title(),
-            'datePublished' => get_the_date('c'),
-            'dateModified'  => get_the_modified_date('c'),
-            'author'        => array(
-                '@type' => 'Person',
-                'name'  => get_the_author(),
-            ),
-            'image'         => get_the_post_thumbnail_url(null, 'large') ?: '',
-            'mainEntityOfPage' => get_permalink(),
-        );
-        // Header video (inc/post-media.php)
-        $infinity_video = function_exists('infinity_header_video_schema') ? infinity_header_video_schema() : null;
-        if ($infinity_video) {
-            $schema[count($schema) - 1]['video'] = $infinity_video;
-        }
-        // Parker's Physics simulations featured in the post (inc/parkers-sims.php)
-        $infinity_sims = function_exists('infinity_living_earth_schema_mentions') ? infinity_living_earth_schema_mentions() : array();
-        if ($infinity_sims) {
-            $schema[count($schema) - 1]['mentions'] = $infinity_sims;
-        }
-    }
-
-    foreach ($schema as $item) {
-        printf(
-            '<script type="application/ld+json">%s</script>' . "\n",
-            wp_json_encode($item, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)
-        );
-    }
-}
-add_action('wp_head', 'infinity_seo_json_ld', 6);
-
-/**
  * Point crawlers at the core XML sitemap (/wp-sitemap.xml).
  */
 function infinity_robots_txt($output, $public) {
@@ -1807,48 +1694,23 @@ function infinity_robots_txt($output, $public) {
 add_filter('robots_txt', 'infinity_robots_txt', 10, 2);
 
 /**
- * Canonical URLs for non-singular views (core only covers singular).
- */
-function infinity_canonical_tag() {
-    if (defined('WPSEO_VERSION') || class_exists('RankMath') || defined('AIOSEO_VERSION')) {
-        return;
-    }
-    if (is_singular()) {
-        return; // core handles it
-    }
-    $canonical = '';
-    if (is_front_page()) {
-        $canonical = home_url('/');
-    } elseif (is_home()) {
-        $canonical = get_permalink(get_option('page_for_posts'));
-    } elseif (is_category() || is_tag() || is_tax()) {
-        $canonical = get_term_link(get_queried_object());
-    } elseif (is_post_type_archive()) {
-        $canonical = get_post_type_archive_link(get_query_var('post_type'));
-    }
-    if ($canonical && !is_wp_error($canonical)) {
-        printf('<link rel="canonical" href="%s">' . "\n", esc_url($canonical));
-    }
-}
-add_action('wp_head', 'infinity_canonical_tag', 4);
-
-/**
  * BreadcrumbList structured data on single posts.
  */
 function infinity_breadcrumb_json_ld() {
-    if (defined('WPSEO_VERSION') || class_exists('RankMath') || defined('AIOSEO_VERSION')) {
+    if (!infinity_seo_schema_enabled()) {
         return;
     }
     if (!is_singular('post')) {
         return;
     }
+    $post = infinity_seo_context_post();
     $items = array(array(
         '@type'    => 'ListItem',
         'position' => 1,
         'name'     => get_bloginfo('name'),
         'item'     => home_url('/'),
     ));
-    $cats = get_the_category();
+    $cats = get_the_category($post->ID);
     if ($cats) {
         $items[] = array(
             '@type'    => 'ListItem',
@@ -1860,17 +1722,14 @@ function infinity_breadcrumb_json_ld() {
     $items[] = array(
         '@type'    => 'ListItem',
         'position' => count($items) + 1,
-        'name'     => get_the_title(),
-        'item'     => get_permalink(),
+        'name'     => get_the_title($post),
+        'item'     => infinity_seo_canonical_url(),
     );
-    printf(
-        '<script type="application/ld+json">%s</script>' . "\n",
-        wp_json_encode(array(
-            '@context'        => 'https://schema.org',
-            '@type'           => 'BreadcrumbList',
-            'itemListElement' => $items,
-        ), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)
-    );
+    infinity_seo_print_json_ld(array(
+        '@context'        => 'https://schema.org',
+        '@type'           => 'BreadcrumbList',
+        'itemListElement' => $items,
+    ));
 }
 add_action('wp_head', 'infinity_breadcrumb_json_ld', 7);
 

@@ -1,0 +1,82 @@
+{
+  "title": "Activate Space Stations in ETU 2175 – Elliottelford.com",
+  "description": "Activate ancient crystal cores, defend your space station, and build a growing network of sanctuaries in Explore the Universe 2175.",
+  "ogTitle": "Activate an Ancient Space Station | Explore the Universe 2175",
+  "ogDescription": "Power the crystal core, defend against Evil Robots, and build a network of space station sanctuaries in Explore the Universe 2175.",
+  "ogImage": "http://127.0.0.1:9491/wp-content/uploads/2026/12/etu-review-art.webp",
+  "twitter": "@elliottelford",
+  "card": "summary_large_image",
+  "schemas": [
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "@id": "http://127.0.0.1:9491/#website",
+          "url": "http://127.0.0.1:9491/",
+          "name": "Elliottelford.com",
+          "inLanguage": "en-US"
+        },
+        {
+          "@type": "WebPage",
+          "@id": "http://127.0.0.1:9491/activating-space-stations-in-explore-the-universe-2175/#webpage",
+          "url": "http://127.0.0.1:9491/activating-space-stations-in-explore-the-universe-2175/",
+          "name": "Activate Space Stations in ETU 2175 – Elliottelford.com",
+          "isPartOf": {
+            "@id": "http://127.0.0.1:9491/#website"
+          },
+          "inLanguage": "en-US",
+          "description": "Activate ancient crystal cores, defend your space station, and build a growing network of sanctuaries in Explore the Universe 2175.",
+          "mainEntity": {
+            "@id": "http://127.0.0.1:9491/activating-space-stations-in-explore-the-universe-2175/#article"
+          }
+        },
+        {
+          "@type": "BlogPosting",
+          "@id": "http://127.0.0.1:9491/activating-space-stations-in-explore-the-universe-2175/#article",
+          "url": "http://127.0.0.1:9491/activating-space-stations-in-explore-the-universe-2175/",
+          "headline": "Activating Space Stations in Explore the Universe 2175",
+          "mainEntityOfPage": {
+            "@id": "http://127.0.0.1:9491/activating-space-stations-in-explore-the-universe-2175/#webpage"
+          },
+          "datePublished": "2026-12-01T08:00:00-08:00",
+          "dateModified": "2026-12-01T14:28:26-08:00",
+          "inLanguage": "en-US",
+          "author": {
+            "@type": "Person",
+            "name": "Elliott Telford",
+            "url": "http://127.0.0.1:9491/author/admin/"
+          },
+          "description": "Activate ancient crystal cores, defend your space station, and build a growing network of sanctuaries in Explore the Universe 2175.",
+          "image": "http://127.0.0.1:9491/wp-content/uploads/2026/12/etu-review-art.webp"
+        }
+      ]
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Elliottelford.com",
+          "item": "http://127.0.0.1:9491/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Explore the Universe 2175",
+          "item": "http://127.0.0.1:9491/category/explore-the-universe-2175/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Activating Space Stations in Explore the Universe 2175",
+          "item": "http://127.0.0.1:9491/activating-space-stations-in-explore-the-universe-2175/"
+        }
+      ]
+    }
+  ],
+  "descriptionCount": 1,
+  "ogTitleCount": 1
+}

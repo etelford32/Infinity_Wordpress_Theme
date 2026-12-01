@@ -250,7 +250,7 @@ add_action('wp_enqueue_scripts', 'infinity_parkers_hub_assets', 21);
  * simulation, each a free WebApplication.
  */
 function infinity_parkers_hub_schema() {
-    if (!infinity_is_parkers_hub() || defined('WPSEO_VERSION') || class_exists('RankMath') || defined('AIOSEO_VERSION')) {
+    if (!infinity_is_parkers_hub() || !infinity_seo_schema_enabled()) {
         return;
     }
     $items = array();
@@ -275,8 +275,9 @@ function infinity_parkers_hub_schema() {
     $schema = array(
         '@context'   => 'https://schema.org',
         '@type'      => 'CollectionPage',
-        'name'       => get_the_title(),
-        'url'        => get_permalink(),
+        '@id'        => infinity_seo_canonical_url() . '#webpage',
+        'name'       => get_the_title(get_queried_object_id()),
+        'url'        => infinity_seo_canonical_url(),
         'about'      => array(
             '@type' => 'Organization',
             'name'  => "Parker's Physics",
@@ -288,7 +289,7 @@ function infinity_parkers_hub_schema() {
             'itemListElement' => $items,
         ),
     );
-    printf('<script type="application/ld+json">%s</script>' . "\n", wp_json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+    infinity_seo_print_json_ld($schema);
 }
 add_action('wp_head', 'infinity_parkers_hub_schema', 7);
 
