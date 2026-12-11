@@ -15,9 +15,14 @@ entries are in release order, newest first.
   homepage preview". The game-band image still drives the hero demo card
   and the game band.
 - **App window buttons:** each window now has two full-width, equal-height
-  buttons (46px, easy to tap): a filled primary with a glow in the site's
-  colour and an arrow that nudges on hover, and an outlined secondary
-  instead of a plain underlined link. All three windows line up at the
+  3D "pushable" buttons (48px, easy to tap) instead of a button and an
+  underlined link. A solid edge under each face gives depth, with a gloss
+  on the top half. Hover lifts the face off its edge with a springy ease,
+  sweeps a shine across it and makes the arrow bob; a click presses it
+  flat. The primary is filled in the site's colour with a coloured glow,
+  the secondary is a tinted outline. Motion is off for reduced-motion
+  visitors, and label colours no longer pick up the theme's purple
+  link-hover colour. All three windows line up at the
   bottom. Without the game page, the ETU window's second button is
   "Wishlist on Steam".
 
