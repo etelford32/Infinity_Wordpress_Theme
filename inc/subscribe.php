@@ -515,7 +515,7 @@ function infinity_subscribe_band($source = 'footer-band') {
                 <label class="screen-reader-text" for="subscribe-email-<?php echo esc_attr($source); ?>"><?php esc_html_e('Email address', 'infinity'); ?></label>
                 <input id="subscribe-email-<?php echo esc_attr($source); ?>" class="subscribe-input" type="email" name="email" placeholder="<?php esc_attr_e('you@example.com', 'infinity'); ?>" required>
                 <input class="subscribe-hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-                <button class="subscribe-btn" type="submit"><?php esc_html_e('Subscribe', 'infinity'); ?></button>
+                <button class="subscribe-btn" type="submit"><?php esc_html_e('Send me new articles', 'infinity'); ?></button>
                 <p class="subscribe-note" role="status" aria-live="polite"></p>
             </form>
         </div>

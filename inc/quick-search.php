@@ -280,7 +280,7 @@ function infinity_quick_search_dialog() {
 
             <div class="qs-default" data-qs-default>
                 <?php if ($defaults['recent']) : ?>
-                    <h2 class="qs-heading"><?php esc_html_e('Latest', 'infinity'); ?></h2>
+                    <p class="qs-heading"><?php esc_html_e('Latest', 'infinity'); ?></p>
                     <ul class="qs-list">
                         <?php foreach ($defaults['recent'] as $row) : ?>
                             <li><a class="qs-link" href="<?php echo esc_url($row['url']); ?>" data-rum="quick-search:latest">
@@ -291,7 +291,7 @@ function infinity_quick_search_dialog() {
                     </ul>
                 <?php endif; ?>
                 <?php if ($defaults['topics']) : ?>
-                    <h2 class="qs-heading"><?php esc_html_e('Topics', 'infinity'); ?></h2>
+                    <p class="qs-heading"><?php esc_html_e('Topics', 'infinity'); ?></p>
                     <ul class="qs-chips">
                         <?php foreach ($defaults['topics'] as $topic) : ?>
                             <li><a class="qs-chip" href="<?php echo esc_url($topic['url']); ?>" data-rum="quick-search:topic"><?php echo esc_html($topic['title']); ?></a></li>

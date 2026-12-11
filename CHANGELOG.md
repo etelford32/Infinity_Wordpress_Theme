@@ -5,6 +5,30 @@ entries are in release order, newest first.
 
 ## 3.24.0
 
+- **Search and click-through copy:**
+  - **One real H1:** the homepage heading's text is now the plain name
+    ("Elliot Telford") for search engines and screen readers. The layered
+    wordmark SVG, which repeats the name seven times for its effects, is
+    hidden from them and looks the same.
+  - **Cleaner heading outline:** the hero demo card title is no longer a
+    second "Explore the Universe 2175" section heading, and the quick-search
+    dialog's "Latest"/"Topics" labels are no longer H2s.
+  - **Latest row skips the hero article:** it lists the next five posts
+    under "More new articles", so nothing repeats above the fold.
+  - **Copy:** "Things I've built" with a one-line intro for the apps,
+    "Launch a free simulation", "Get my free consultation", "All {topic}
+    articles" instead of "View all", "Browse by topic", and a "Send me new
+    articles" subscribe button (`subscribe.js` now restores the button's
+    own label after an error).
+  - **`Person` structured data** on the homepage (`inc/seo-metadata.php`):
+    name, job title and `sameAs` links to YouTube and the three project
+    sites; the WebSite names it as publisher. Name and job title are new
+    fields under Customize → SEO & Social Sharing; an empty name turns it
+    off. Filters: `infinity_seo_person`, `infinity_seo_person_same_as`,
+    `infinity_home_h1`.
+  - The wordmark keeps reading "ElliotTelford" if the site title becomes
+    "Elliot Telford".
+
 - **Homepage, decluttered** (`front-page.php`, `assets/css/front-page.css`):
   - **Hero demo card:** the Steam widget iframe is replaced by a compact
     Explore the Universe 2175 card with the official MEGABOT art and a

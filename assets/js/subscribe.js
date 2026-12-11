@@ -17,6 +17,7 @@
   document.querySelectorAll('.subscribe-form').forEach(function (form) {
     var note = form.querySelector('.subscribe-note');
     var btn = form.querySelector('.subscribe-btn');
+    var label = btn.textContent;
     var input = form.querySelector('.subscribe-input');
 
     form.addEventListener('submit', function (e) {
@@ -59,13 +60,13 @@
             }
           } else {
             btn.disabled = false;
-            btn.textContent = 'Subscribe';
+            btn.textContent = label;
           }
         })
         .catch(function () {
           note.textContent = 'Network hiccup — please try again.';
           btn.disabled = false;
-          btn.textContent = 'Subscribe';
+          btn.textContent = label;
         });
     });
   });
