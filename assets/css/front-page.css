@@ -1689,26 +1689,43 @@
   margin: 0 0 var(--spacing-md);
 }
 
+/* Buttons: stacked, full width, same height in every window so the
+   three cards line up; the primary is filled, the secondary outlined */
 .app-window-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--spacing-sm) var(--spacing-md);
+  display: grid;
+  gap: 10px;
   margin-top: auto;
 }
 
-.app-window-cta {
-  display: inline-flex;
+.app-window-cta,
+.app-window-alt {
+  display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 9px 16px;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 10px 18px;
   border-radius: var(--radius-md);
   font-size: var(--font-size-sm);
   font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
   text-decoration: none;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast),
+    background-color var(--transition-fast), border-color var(--transition-fast), filter var(--transition-fast);
+}
+
+.app-window-cta {
   color: #fff;
-  background: color-mix(in srgb, var(--app-accent) 85%, #000);
-  transition: transform var(--transition-fast), filter var(--transition-fast);
+  background: linear-gradient(135deg,
+    color-mix(in srgb, var(--app-accent) 92%, #fff),
+    color-mix(in srgb, var(--app-accent) 78%, #000));
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--app-accent) 32%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.app-window-cta-arrow {
+  transition: transform var(--transition-fast);
 }
 
 .app-window-etu .app-window-cta {
@@ -1719,20 +1736,32 @@
 .app-window-cta:hover,
 .app-window-cta:focus-visible {
   transform: translateY(-1px);
-  filter: brightness(1.08);
+  filter: brightness(1.07);
+  box-shadow: 0 10px 26px color-mix(in srgb, var(--app-accent) 45%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.app-window-cta:hover .app-window-cta-arrow,
+.app-window-cta:focus-visible .app-window-cta-arrow {
+  transform: translateX(3px);
 }
 
 .app-window-alt {
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-  color: var(--color-text-secondary);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  text-decoration-color: color-mix(in srgb, var(--app-accent) 55%, transparent);
+  color: var(--color-text-primary);
+  background: color-mix(in srgb, var(--app-accent) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--app-accent) 45%, transparent);
 }
 
-.app-window-alt:hover {
-  color: var(--color-text-primary);
+.app-window-alt:hover,
+.app-window-alt:focus-visible {
+  background: color-mix(in srgb, var(--app-accent) 14%, transparent);
+  border-color: var(--app-accent);
+}
+
+.app-window-cta:focus-visible,
+.app-window-alt:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: 3px;
 }
 
 [data-mode="light"] .app-window {
@@ -1753,7 +1782,11 @@
 @media (prefers-reduced-motion: reduce) {
   .app-window,
   .app-window-cta,
+  .app-window-alt,
+  .app-window-cta-arrow,
   .app-window-shot { transition: none; }
+  .app-window-cta:hover,
+  .app-window-cta:hover .app-window-cta-arrow { transform: none; }
   .app-window:hover .app-window-shot { transform: none; }
   .app-window:hover,
   .app-window:focus-within { transform: none; }

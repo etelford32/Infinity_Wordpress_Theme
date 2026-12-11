@@ -290,8 +290,9 @@ $infinity_lead_pillar = $infinity_lead_ids ? infinity_post_pillar($infinity_lead
             'badge'   => $infinity_demo_live ? __('Demo live', 'infinity') : __('Demo soon', 'infinity'),
             'cta'     => $infinity_demo_live ? __('Play the free demo', 'infinity') : __('Sign up for demo day', 'infinity'),
             'cta_url' => infinity_etu_site_link($infinity_demo_path, 'home_apps', 'demo'),
-            'alt'     => $infinity_hub_etu ? __('Trailer & factions', 'infinity') : '',
-            'alt_url' => $infinity_hub_etu,
+            // Without the game page, the second button is the Steam wishlist
+            'alt'     => $infinity_hub_etu ? __('Trailer & factions', 'infinity') : __('Wishlist on Steam', 'infinity'),
+            'alt_url' => $infinity_hub_etu ? $infinity_hub_etu : $property_urls['steam'],
             'mono'    => '2175',
             'art'     => infinity_property_preview_url('etu'),
         ),
@@ -374,7 +375,7 @@ $infinity_lead_pillar = $infinity_lead_ids ? infinity_post_pillar($infinity_lead
                         <p class="app-window-desc"><?php echo esc_html($infinity_app['desc']); ?></p>
                         <div class="app-window-actions">
                             <a class="app-window-cta" href="<?php echo esc_url($infinity_app['cta_url']); ?>" target="_blank" rel="noopener"<?php infinity_project_attrs($infinity_app['key'], 'home_apps', 'etu' === $infinity_app['key'] ? 'demo' : 'primary'); ?>>
-                                <?php echo esc_html($infinity_app['cta']); ?> <span aria-hidden="true">&rarr;</span>
+                                <?php echo esc_html($infinity_app['cta']); ?> <span class="app-window-cta-arrow" aria-hidden="true">&rarr;</span>
                             </a>
                             <?php if ($infinity_app['alt'] && $infinity_app['alt_url']) : ?>
                                 <?php $infinity_alt_ext = wp_parse_url($infinity_app['alt_url'], PHP_URL_HOST) !== wp_parse_url(home_url(), PHP_URL_HOST); ?>

@@ -14,6 +14,12 @@ entries are in release order, newest first.
   uploaded under Customize → Steam Promotion → "Explore the Universe 2175
   homepage preview". The game-band image still drives the hero demo card
   and the game band.
+- **App window buttons:** each window now has two full-width, equal-height
+  buttons (46px, easy to tap): a filled primary with a glow in the site's
+  colour and an arrow that nudges on hover, and an outlined secondary
+  instead of a plain underlined link. All three windows line up at the
+  bottom. Without the game page, the ETU window's second button is
+  "Wishlist on Steam".
 
 ## 3.24.0
 
