@@ -38,6 +38,9 @@ entries are in release order, newest first.
     - Bundled 1280x800 homepage screenshots of Parker's Physics and
       Telford Landscaping (`assets/img/previews/`). If an image is
       missing or fails, the window shows a branded panel instead.
+    - Parker's Physics has a light and a dark capture (its own dark
+      theme). The window shows the one matching this site's mode, and
+      only that one downloads.
     - Telford Landscaping's copy and links follow the site itself: a
       "Free consultation" button (its `#contact` form) and "Try the
       design tool" (`/app`).

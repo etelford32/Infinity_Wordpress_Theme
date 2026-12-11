@@ -7,6 +7,9 @@ thumbnail size).
 
 - `parkers-physics-preview.webp`: parkersphysics.com homepage, 1280x800,
   captured December 2026 with the cookie banner dismissed.
+- `parkers-physics-preview-dark.webp`: the same page in the site's own
+  dark theme (toggled with its theme switch). Shown when this site is in
+  dark mode.
 - `telford-landscaping-preview.webp`: telfordlandscaping.com homepage
   hero, 1280x800, captured December 2026.
 

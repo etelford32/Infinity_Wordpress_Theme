@@ -304,6 +304,7 @@ $infinity_lead_pillar = $infinity_lead_ids ? infinity_post_pillar($infinity_lead
             'alt_url' => $infinity_hub_pp ?: home_url('/simulations/'),
             'mono'    => 'PP',
             'art'     => infinity_property_preview_url('parkers'),
+            'art_dark'=> infinity_property_preview_url('parkers', 'dark'),
         ),
         array(
             'key'     => 'landscaping',
@@ -347,8 +348,16 @@ $infinity_lead_pillar = $infinity_lead_ids ? infinity_post_pillar($infinity_lead
                             <video class="app-window-shot property-live-video" muted loop playsinline preload="none" data-lazy-video poster="<?php echo esc_url($infinity_app['art']); ?>">
                                 <source src="<?php echo esc_url($infinity_etu_video); ?>" type="video/mp4">
                             </video>
-                        <?php elseif ($infinity_app['art']) : ?>
-                            <img class="app-window-shot" src="<?php echo esc_url($infinity_app['art']); ?>" alt="" width="1280" height="800" loading="lazy" decoding="async" onerror="this.closest('.app-window-screen').classList.replace('has-shot','is-panel');this.remove();">
+                        <?php elseif ($infinity_app['art']) :
+                            // A dark capture, when there is one, follows this site's
+                            // dark mode; only the visible one ever downloads
+                            $infinity_dark = !empty($infinity_app['art_dark']) && $infinity_app['art_dark'] !== $infinity_app['art'];
+                            $infinity_fail = "this.closest('.app-window-screen').classList.replace('has-shot','is-panel');this.remove();";
+                        ?>
+                            <img class="app-window-shot<?php echo $infinity_dark ? ' app-window-shot-light' : ''; ?>" src="<?php echo esc_url($infinity_app['art']); ?>" alt="" width="1280" height="800" loading="lazy" decoding="async" onerror="<?php echo esc_attr($infinity_fail); ?>">
+                            <?php if ($infinity_dark) : ?>
+                                <img class="app-window-shot app-window-shot-dark" src="<?php echo esc_url($infinity_app['art_dark']); ?>" alt="" width="1280" height="800" loading="lazy" decoding="async" onerror="<?php echo esc_attr($infinity_fail); ?>">
+                            <?php endif; ?>
                         <?php endif; ?>
                         <?php if ('etu' === $infinity_app['key']) : ?>
                             <img class="app-window-etu-logo" src="<?php echo esc_url(infinity_etu_type('etu-logo')); ?>" alt="" width="760" height="356" loading="lazy" decoding="async" onerror="this.remove();">
