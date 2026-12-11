@@ -3,6 +3,42 @@
 Versions map to the `Version:` header in `style.css`. Dates are omitted;
 entries are in release order, newest first.
 
+## 3.24.0
+
+- **Homepage, decluttered** (`front-page.php`, `assets/css/front-page.css`):
+  - **Hero demo card:** the Steam widget iframe is replaced by a compact
+    Explore the Universe 2175 card with the official MEGABOT art, a
+    "Free demo · live now" status and a visible demo link (button plus
+    the real address, `exploretheuniverse2175.com/demo`). Before the
+    release moment (`infinity_etu_demo_at()`) it reads "Sign up for demo
+    day" and links to the sign-up instead. The "Also new" pills are gone.
+  - **Demo modal** (`assets/js/etu-demo-modal.js`): a plain click on any
+    demo link opens a native `<dialog>`. Emphasis, top to bottom: Play the
+    free demo (primary), Wishlist on Steam (the ETU plate), then a quiet
+    text link to ExploreTheUniverse2175.com. Links still work with
+    JavaScript off, in new tabs and for crawlers; Esc and backdrop clicks
+    close it and focus returns to the opener. Opener clicks are tagged
+    `cta=demo_modal` so they aren't counted as outbound demo clicks.
+  - **Latest articles:** the five newest posts in one row right under the
+    hero (two columns on tablets, compact thumbnail rows on phones). It
+    replaces the "Latest from the blog" list at the bottom of the page.
+    The pillar sections skip these five.
+  - **Application windows:** the property strip is now "Three apps, one
+    universe". It shows ETU, Parker's Physics and Telford Landscaping as
+    browser windows (address bar, Live / Demo live badge, live site
+    preview) with a description, a primary button and, where there is
+    one, a secondary link.
+  - **ETU art:** the app window, the game band and the demo card use the
+    game's official marketing art (`assets/img/etu/`) instead of the
+    Steam header and the generic key art. A Customizer upload
+    (`infinity_etu_band_art`) still wins.
+  - The game band's secondary button is now the demo link.
+- `blackhole.js` treats the demo card like the old Steam card: it isn't
+  backdrop, keeps the feed button above it, and records its clicks in the
+  hero experiment as `demo`.
+- `steam-fit.js` no longer loads on the front page, because the widget is
+  gone.
+
 ## 3.22.0
 
 - **Explore the Universe 2175 hub page** (`page-explore-the-universe.php`,

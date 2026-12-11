@@ -11,7 +11,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Theme version
-define('INFINITY_VERSION', '3.23.0');
+define('INFINITY_VERSION', '3.24.0');
 
 // Theme directory paths
 define('INFINITY_DIR', get_template_directory());
@@ -1231,12 +1231,13 @@ function infinity_enqueue_navigation_scripts() {
             INFINITY_VERSION,
             true
         );
+        // Hero demo card + app windows open the ETU demo modal
         wp_enqueue_script(
-            'infinity-steam-fit',
-            INFINITY_URI . '/assets/js/steam-fit.js',
+            'infinity-etu-demo-modal',
+            INFINITY_URI . '/assets/js/etu-demo-modal.js',
             array(),
             INFINITY_VERSION,
-            true
+            array('in_footer' => true, 'strategy' => 'defer')
         );
     }
 }
