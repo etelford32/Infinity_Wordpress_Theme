@@ -3,6 +3,18 @@
 Versions map to the `Version:` header in `style.css`. Dates are omitted;
 entries are in release order, newest first.
 
+## 3.24.1
+
+- **ETU app window shows the game's site:** the Explore the Universe 2175
+  window on the homepage now shows a screenshot of
+  exploretheuniverse2175.com (`assets/img/previews/etu-site-preview.webp`),
+  like the Parker's Physics and Telford windows. It no longer plays the
+  ETU teaser video or uses the game-band image, and the ETU lettering
+  overlay is gone (the screenshot has its own). A replacement can be
+  uploaded under Customize → Steam Promotion → "Explore the Universe 2175
+  homepage preview". The game-band image still drives the hero demo card
+  and the game band.
+
 ## 3.24.0
 
 - **Search and click-through copy:**

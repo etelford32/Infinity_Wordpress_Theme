@@ -28,12 +28,9 @@ $steam_label     = get_option('infinity_steam_label', 'Explore the Universe');
  * wins; otherwise the official MEGABOT key art bundled with the theme.
  * The Steam CDN header and the old generic key art are no longer used,
  * so what shows is always the game's own marketing art. The app window
- * uses a second official image so the page doesn't repeat the hero
- * card, with the official ETU lettering on top.
+ * shows a screenshot of the game's site, like the other two windows.
  */
-$infinity_etu_over  = get_option('infinity_etu_band_art', '');
 $infinity_etu_art   = infinity_etu_hub_art();
-$infinity_etu_win   = $infinity_etu_over ? $infinity_etu_over : infinity_etu_img('megabot-crimson-eye.webp');
 $infinity_etu_chain = array(INFINITY_URI . '/assets/img/etu-key-art.jpg');
 $infinity_etu_onerror = "var q=(this.dataset.alt||'').split('|').filter(Boolean);if(q.length){this.dataset.alt=q.slice(1).join('|');this.src=q[0];}else{this.remove();}";
 $infinity_etu_video   = infinity_etu_video_url();
@@ -296,7 +293,7 @@ $infinity_lead_pillar = $infinity_lead_ids ? infinity_post_pillar($infinity_lead
             'alt'     => $infinity_hub_etu ? __('Trailer & factions', 'infinity') : '',
             'alt_url' => $infinity_hub_etu,
             'mono'    => '2175',
-            'art'     => $infinity_etu_win,
+            'art'     => infinity_property_preview_url('etu'),
         ),
         array(
             'key'     => 'parkers',
@@ -352,11 +349,7 @@ $infinity_lead_pillar = $infinity_lead_ids ? infinity_post_pillar($infinity_lead
                         <?php endif; ?>
                     </div>
                     <a class="app-window-screen<?php echo $infinity_app['art'] ? ' has-shot' : ' is-panel'; ?>" href="<?php echo esc_url(infinity_project_href($infinity_app['url'], 'home_apps', 'screen')); ?>" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"<?php infinity_project_attrs($infinity_app['key'], 'home_apps', 'screen'); ?>>
-                        <?php if ('etu' === $infinity_app['key'] && $infinity_etu_video) : ?>
-                            <video class="app-window-shot property-live-video" muted loop playsinline preload="none" data-lazy-video poster="<?php echo esc_url($infinity_app['art']); ?>">
-                                <source src="<?php echo esc_url($infinity_etu_video); ?>" type="video/mp4">
-                            </video>
-                        <?php elseif ($infinity_app['art']) :
+                        <?php if ($infinity_app['art']) :
                             // A dark capture, when there is one, follows this site's
                             // dark mode; only the visible one ever downloads
                             $infinity_dark = !empty($infinity_app['art_dark']) && $infinity_app['art_dark'] !== $infinity_app['art'];
@@ -367,17 +360,13 @@ $infinity_lead_pillar = $infinity_lead_ids ? infinity_post_pillar($infinity_lead
                                 <img class="app-window-shot app-window-shot-dark" src="<?php echo esc_url($infinity_app['art_dark']); ?>" alt="" width="1280" height="800" loading="lazy" decoding="async" onerror="<?php echo esc_attr($infinity_fail); ?>">
                             <?php endif; ?>
                         <?php endif; ?>
-                        <?php if ('etu' === $infinity_app['key']) : ?>
-                            <img class="app-window-etu-logo" src="<?php echo esc_url(infinity_etu_type('etu-logo')); ?>" alt="" width="760" height="356" loading="lazy" decoding="async" onerror="this.remove();">
-                        <?php else : ?>
-                            <span class="app-window-panel" aria-hidden="true">
-                                <?php if ($infinity_logo) : ?>
-                                    <img class="app-window-panel-logo" src="<?php echo esc_url($infinity_logo); ?>" alt="" loading="lazy" decoding="async" onerror="this.remove();">
+                        <span class="app-window-panel" aria-hidden="true">
+                            <?php if ($infinity_logo) : ?>
+                                <img class="app-window-panel-logo" src="<?php echo esc_url($infinity_logo); ?>" alt="" loading="lazy" decoding="async" onerror="this.remove();">
                                 <?php endif; ?>
                                 <span class="app-window-panel-mono"><?php echo esc_html($infinity_app['mono']); ?></span>
                                 <span class="app-window-panel-host"><?php echo esc_html($infinity_host); ?></span>
                             </span>
-                        <?php endif; ?>
                     </a>
                     <div class="app-window-body">
                         <p class="property-card-kicker"><?php echo esc_html($infinity_app['kicker']); ?></p>

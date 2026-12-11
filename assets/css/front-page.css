@@ -1664,30 +1664,6 @@
   color: rgba(255, 255, 255, 0.75);
 }
 
-/* ETU window: official art, darkened at the foot, official lettering */
-.app-window-etu .app-window-screen::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, transparent 40%, rgba(5, 8, 18, 0.85));
-  pointer-events: none;
-}
-
-.app-window-etu .app-window-shot {
-  object-position: center;
-}
-
-.app-window-etu-logo {
-  position: absolute;
-  z-index: 2;
-  left: 14px;
-  bottom: 10px;
-  width: 34%;
-  max-width: 150px;
-  height: auto;
-  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.75));
-}
-
 .app-window-body {
   display: flex;
   flex-direction: column;
