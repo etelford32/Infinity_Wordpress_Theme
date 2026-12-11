@@ -1956,7 +1956,7 @@ function infinityBlackhole(canvas, cfg) {
   /* A press on a link, the Steam widget, the article card or a form
      control is the reader using the page, not poking the hole. */
   function isControl(el) {
-    return !!(el && el.closest && el.closest('a, button, input, select, textarea, label, iframe, [data-bh-stir], .hero-steam-card'));
+    return !!(el && el.closest && el.closest('a, button, input, select, textarea, label, iframe, [data-bh-stir], .hero-steam-card, .hero-demo-card'));
   }
 
   function feed(strength) {
@@ -2416,7 +2416,8 @@ function infinityHeroClicks(section) {
     ['.fp-lead-cat', 'lead-cat'],
     ['.fp-hero-latest-pill', 'also-new'],
     ['.fp-pillar-nav a', 'pillar-nav'],
-    ['.hero-steam-card a', 'wishlist']
+    ['.hero-steam-card a', 'wishlist'],
+    ['.hero-demo-card a', 'demo']
   ];
 
   function onClick(ev) {
@@ -2529,7 +2530,7 @@ function infinityHeroControls(section, bh) {
        card if the hole ever sits that low */
     var x = h.x - parent.left - bw / 2;
     var y = h.y - parent.top - h.r * 0.52 - bhgt;
-    var steam = section.querySelector('.hero-steam-card');
+    var steam = section.querySelector('.hero-demo-card, .hero-steam-card');
     var maxY = parent.height - bhgt - 8;
     if (steam) {
       maxY = Math.min(maxY, steam.getBoundingClientRect().top - parent.top - bhgt - 10);

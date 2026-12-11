@@ -3,6 +3,85 @@
 Versions map to the `Version:` header in `style.css`. Dates are omitted;
 entries are in release order, newest first.
 
+## 3.24.0
+
+- **Search and click-through copy:**
+  - **One real H1:** the homepage heading's text is now the plain name
+    ("Elliot Telford") for search engines and screen readers. The layered
+    wordmark SVG, which repeats the name seven times for its effects, is
+    hidden from them and looks the same.
+  - **Cleaner heading outline:** the hero demo card title is no longer a
+    second "Explore the Universe 2175" section heading, and the quick-search
+    dialog's "Latest"/"Topics" labels are no longer H2s.
+  - **Latest row skips the hero article:** it lists the next five posts
+    under "More new articles", so nothing repeats above the fold.
+  - **Copy:** "Things I've built" with a one-line intro for the apps,
+    "Launch a free simulation", "Get my free consultation", "All {topic}
+    articles" instead of "View all", "Browse by topic", and a "Send me new
+    articles" subscribe button (`subscribe.js` now restores the button's
+    own label after an error).
+  - **`Person` structured data** on the homepage (`inc/seo-metadata.php`):
+    name, job title and `sameAs` links to YouTube and the three project
+    sites; the WebSite names it as publisher. Name and job title are new
+    fields under Customize → SEO & Social Sharing; an empty name turns it
+    off. Filters: `infinity_seo_person`, `infinity_seo_person_same_as`,
+    `infinity_home_h1`.
+  - The wordmark keeps reading "ElliotTelford" if the site title becomes
+    "Elliot Telford".
+
+- **Homepage, decluttered** (`front-page.php`, `assets/css/front-page.css`):
+  - **Hero demo card:** the Steam widget iframe is replaced by a compact
+    Explore the Universe 2175 card with the official MEGABOT art and a
+    "Free demo · live now" status. It stacks three links in falling order
+    of emphasis: Play the free demo (bright button showing the real
+    address, `exploretheuniverse2175.com/demo`), Wishlist on Steam (the
+    ETU plate) and a quiet text link to ExploreTheUniverse2175.com. Before
+    the release moment (`infinity_etu_demo_at()`) the demo link reads
+    "Sign up for demo day" and goes to the sign-up instead. Every link is
+    an ordinary link with no pop-up. The "Also new" pills are gone.
+  - **Latest articles:** the five newest posts in one row right under the
+    hero. There are two columns on tablets, with the newest as a wide
+    card, and compact thumbnail rows on phones. Every card has the same
+    shape. A post without a featured image gets a panel tinted by its
+    pillar (health, space, mind, science, travel), so the row never goes
+    ragged. The section replaces the "Latest from the blog" list at the
+    bottom, and the pillar sections skip these five.
+  - **Topic sections** use the same story cards as Latest (one shared
+    renderer, `infinity_fp_story_card()`) in fixed columns: three, or four
+    when a section has four posts. A section with two posts keeps two
+    normal-size cards instead of stretching them across the row. On
+    phones they become compact rows too.
+  - **Application windows:** the property strip is now "Three apps, one
+    universe". It shows ETU, Parker's Physics and Telford Landscaping as
+    browser windows (address bar, Live / Demo live badge) with a
+    description, a primary button and, where there is one, a secondary
+    link. The windows show **static previews instead of live iframes**.
+    The iframes were slow (3–8 s for Parker's Physics), loaded a whole
+    site on the homepage, and showed its cookie banner and sign-in prompt
+    at thumbnail size. Telford Landscaping's frame came up blank.
+    - Bundled 1280x800 homepage screenshots of Parker's Physics and
+      Telford Landscaping (`assets/img/previews/`). If an image is
+      missing or fails, the window shows a branded panel instead.
+    - Parker's Physics has a light and a dark capture (its own dark
+      theme). The window shows the one matching this site's mode, and
+      only that one downloads.
+    - Telford Landscaping's copy and links follow the site itself: a
+      "Free consultation" button (its `#contact` form) and "Try the
+      design tool" (`/app`).
+    - New Customizer fields under Steam Promotion ("... homepage preview")
+      override either one: `infinity_property_preview_url()`.
+  - **ETU art:** the app window, the game band and the demo card use the
+    game's official marketing art (`assets/img/etu/`) instead of the
+    Steam header and the generic key art. A Customizer upload
+    (`infinity_etu_band_art`) still wins.
+  - The game band's secondary button is now the demo link.
+- `blackhole.js` treats the demo card like the old Steam card: it isn't
+  backdrop, keeps the feed button above it, and records its clicks in the
+  hero experiment as `demo`.
+- `steam-fit.js` no longer loads on the front page, because the widget is
+  gone.
+- Removed the dead `.fp-latest-list` styles (the old bottom list).
+
 ## 3.22.0
 
 - **Explore the Universe 2175 hub page** (`page-explore-the-universe.php`,

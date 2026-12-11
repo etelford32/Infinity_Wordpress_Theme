@@ -10,20 +10,6 @@
  * the move changed no computed style.
  */
 
-.fp-latest-list time {
-  flex-shrink: 0;
-  font-size: var(--font-size-sm);
-  color: var(--color-text-tertiary);
-}
-
-/* Front page responsive */
-@media (max-width: 900px) {
-
-  .fp-latest-list {
-    grid-template-columns: 1fr;
-  }
-}
-
 /* CSS fallback when WebGL is unavailable */
 #fp-blackhole.fp-blackhole-fallback {
   background:
@@ -930,4 +916,869 @@
 
 .fp-etu-hub-link:hover {
   text-decoration: underline;
+}
+
+/* ==========================================================================
+   20.0 Homepage v3 — demo card, latest five, app windows
+   The hero's right column is a compact Explore the Universe 2175 demo
+   card (the Steam widget it replaces was heavy and crowded the fold):
+   demo link, then the Steam wishlist, then the game's site, in falling
+   order of emphasis. The five newest articles get their own
+   section right under the hero; the three apps render as browser
+   windows with their live site inside.
+   ========================================================================== */
+
+/* ---- Hero column: narrower now that it holds a card, not a widget ---- */
+@media (min-width: 1100px) {
+  .fp-hero-blackhole .fp-hero-inner {
+    grid-template-columns: minmax(0, 1fr) 380px;
+  }
+}
+
+@media (min-width: 1480px) {
+  .fp-hero-blackhole .fp-hero-inner {
+    grid-template-columns: minmax(0, 1fr) 420px;
+  }
+}
+
+@media (min-width: 1700px) {
+  .fp-hero-blackhole .fp-hero-inner {
+    grid-template-columns: minmax(0, 1fr) 440px;
+  }
+}
+
+/* ---- Hero demo card ---- */
+.hero-demo-card {
+  --demo-cyan: #5eead4;
+  position: relative;
+  margin-top: var(--spacing-xl);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  background: linear-gradient(165deg, rgba(14, 22, 40, 0.92), rgba(8, 12, 24, 0.94));
+  border: 1px solid rgba(94, 234, 212, 0.35);
+  box-shadow:
+    0 22px 56px rgba(0, 0, 0, 0.55),
+    0 0 40px rgba(34, 211, 238, 0.18);
+  backdrop-filter: blur(8px);
+  animation: hero-card-float 7s ease-in-out infinite;
+  cursor: auto;
+}
+
+@media (min-width: 1100px) {
+  .hero-demo-card {
+    margin-top: 0;
+    align-self: end;
+  }
+}
+
+.hero-demo-art {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 8;
+  overflow: hidden;
+}
+
+.hero-demo-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.6s ease;
+}
+
+.hero-demo-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 45%, rgba(8, 12, 24, 0.9));
+}
+
+.hero-demo-card:hover .hero-demo-art img {
+  transform: scale(1.04);
+}
+
+/* Round play glyph over the art */
+.hero-demo-play {
+  display: inline-block;
+  flex-shrink: 0;
+  border-radius: 50%;
+  position: relative;
+}
+
+.hero-demo-play {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 46%;
+  width: 58px;
+  height: 58px;
+  transform: translate(-50%, -50%);
+  background: rgba(8, 12, 24, 0.55);
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 24px rgba(94, 234, 212, 0.5);
+  backdrop-filter: blur(4px);
+  transition: transform var(--transition-fast), background var(--transition-fast);
+}
+
+.hero-demo-play::before {
+  content: "";
+  position: absolute;
+  left: 54%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border-style: solid;
+  border-color: transparent transparent transparent currentColor;
+}
+
+.hero-demo-play::before {
+  color: #fff;
+  border-width: 10px 0 10px 16px;
+}
+
+.hero-demo-card:hover .hero-demo-play {
+  transform: translate(-50%, -50%) scale(1.08);
+  background: rgba(20, 184, 166, 0.55);
+}
+
+.hero-demo-body {
+  position: relative;
+  padding: 0 var(--spacing-lg) var(--spacing-lg);
+  margin-top: -1.4rem;
+}
+
+.hero-demo-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 var(--spacing-sm);
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: var(--font-size-xs);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #5eead4;
+  background: rgba(20, 184, 166, 0.14);
+  border: 1px solid rgba(94, 234, 212, 0.4);
+}
+
+.hero-demo-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #f59e0b;
+}
+
+.is-live .hero-demo-dot {
+  background: #34d399;
+  box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7);
+  animation: hero-demo-pulse 2s ease-out infinite;
+}
+
+@keyframes hero-demo-pulse {
+  0%   { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7); }
+  70%  { box-shadow: 0 0 0 9px rgba(52, 211, 153, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+}
+
+.hero-demo-title {
+  font-family: var(--font-family-display);
+  font-size: 1.3rem;
+  line-height: 1.2;
+  margin: 0 0 var(--spacing-md);
+  color: #f1f5ff;
+}
+
+/* The demo link: a visible button with the real address under it */
+.hero-demo-link {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 18px;
+  border-radius: var(--radius-lg);
+  text-decoration: none;
+  color: #04131a;
+  background: linear-gradient(135deg, #5eead4, #22d3ee 55%, #38bdf8);
+  box-shadow: 0 8px 24px rgba(34, 211, 238, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.hero-demo-link:hover,
+.hero-demo-link:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 32px rgba(34, 211, 238, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.hero-demo-link:focus-visible {
+  outline: 3px solid #f1f5ff;
+  outline-offset: 3px;
+}
+
+.hero-demo-link-label {
+  font-size: var(--font-size-lg);
+  font-weight: 800;
+}
+
+.hero-demo-link-url {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  opacity: 0.75;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Second: the Steam wishlist plate, full card width */
+.hero-demo-wishlist {
+  margin-top: var(--spacing-sm);
+}
+
+.hero-demo-wishlist .etu-wishlist {
+  display: flex;
+  width: 100%;
+}
+
+/* Third: the game's site, a quiet text link */
+.hero-demo-site {
+  display: block;
+  margin-top: var(--spacing-sm);
+  text-align: center;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: #b8c3dd;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: rgba(94, 234, 212, 0.5);
+}
+
+.hero-demo-site:hover,
+.hero-demo-site:focus-visible {
+  color: #fff;
+  text-decoration-color: #5eead4;
+}
+
+[data-mode="light"] .hero-demo-site { color: #3b4566; }
+[data-mode="light"] .hero-demo-site:hover,
+[data-mode="light"] .hero-demo-site:focus-visible { color: #10162e; }
+
+.bh-armed .hero-demo-card,
+.bh-armed .hero-demo-card span {
+  cursor: auto;
+}
+
+.bh-armed .hero-demo-card a,
+.bh-armed .hero-demo-card a * {
+  cursor: pointer;
+}
+
+[data-mode="light"] .hero-demo-card {
+  background: linear-gradient(165deg, #ffffff, #e9f3fb);
+  border-color: rgba(14, 116, 144, 0.35);
+  box-shadow:
+    0 18px 40px rgba(30, 58, 95, 0.18),
+    0 0 24px rgba(34, 211, 238, 0.18);
+}
+
+[data-mode="light"] .hero-demo-art::after {
+  background: linear-gradient(180deg, transparent 45%, rgba(255, 255, 255, 0.95));
+}
+
+[data-mode="light"] .hero-demo-title { color: #10162e; }
+
+[data-mode="light"] .hero-demo-status {
+  color: #0f766e;
+  background: rgba(20, 184, 166, 0.12);
+  border-color: rgba(15, 118, 110, 0.35);
+}
+
+[data-mode="light"] .hero-demo-link:focus-visible { outline-color: #0e7490; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-demo-card,
+  .is-live .hero-demo-dot { animation: none; }
+  .hero-demo-art img,
+  .hero-demo-play,
+  .hero-demo-link { transition: none; }
+}
+
+/* ---- Latest five ----
+   One even row on wide screens. The newest is already the hero's lead
+   card, so here it is simply first in line, flagged New, not repeated
+   at hero size. */
+.fp-latest-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--spacing-md);
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 560px) {
+  .fp-latest-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .fp-latest-item.is-first {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 560px) and (max-width: 1023px) {
+  .fp-latest-item.is-first .fp-story {
+    flex-direction: row;
+  }
+
+  .fp-latest-item.is-first .fp-story-media {
+    flex: 0 0 48%;
+    aspect-ratio: 16 / 10;
+  }
+
+  .fp-latest-item.is-first .fp-story-title {
+    font-size: var(--font-size-xl);
+  }
+}
+
+@media (min-width: 1024px) {
+  .fp-latest-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .fp-latest-item.is-first {
+    grid-column: auto;
+  }
+}
+
+.fp-latest-item,
+.fp-topic-item {
+  display: flex;
+  min-width: 0;
+}
+
+/* Topic sections: fixed columns, so a section with two posts keeps
+   two normal-size cards instead of stretching them across the row */
+.fp-topic-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--spacing-md);
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 560px) {
+  .fp-topic-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .fp-topic-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .fp-topic-grid-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.fp-story {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-secondary);
+  border: 1px solid color-mix(in srgb, var(--color-text-tertiary) 18%, transparent);
+  overflow: hidden;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast);
+}
+
+.fp-story:hover,
+.fp-story:focus-within {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg);
+  border-color: color-mix(in srgb, var(--color-accent-primary) 45%, transparent);
+}
+
+.fp-story-media {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: var(--color-bg-tertiary);
+}
+
+.fp-story-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.5s ease;
+}
+
+.fp-story:hover .fp-story-media img {
+  transform: scale(1.04);
+}
+
+/* No featured image: a panel tinted by the post's pillar, with its
+   category set large, so it reads as designed rather than missing */
+.fp-story-media.is-fallback {
+  --tint-a: #4f46e5;
+  --tint-b: #0f172a;
+  display: flex;
+  align-items: flex-end;
+  padding: var(--spacing-md);
+  background:
+    radial-gradient(circle at 80% 15%, color-mix(in srgb, var(--tint-a) 55%, transparent), transparent 60%),
+    radial-gradient(circle at 10% 110%, color-mix(in srgb, var(--tint-a) 30%, transparent), transparent 55%),
+    var(--tint-b);
+}
+
+.fp-story-media.fp-story-tint-health { --tint-a: #f43f5e; --tint-b: #1c0f1a; }
+.fp-story-media.fp-story-tint-space { --tint-a: #6366f1; --tint-b: #0b1026; }
+.fp-story-media.fp-story-tint-mind { --tint-a: #a855f7; --tint-b: #150d24; }
+.fp-story-media.fp-story-tint-science { --tint-a: #10b981; --tint-b: #0a1a17; }
+.fp-story-media.fp-story-tint-travel { --tint-a: #f59e0b; --tint-b: #1d150a; }
+
+.fp-story-fallback-label {
+  font-family: var(--font-family-display);
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1.15;
+  color: rgba(255, 255, 255, 0.92);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+}
+
+/* Number and New tag ride on the picture, so the text below starts at
+   the same height in every card */
+.fp-story-num,
+.fp-story-new {
+  position: absolute;
+  top: 10px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  line-height: 1.5;
+  backdrop-filter: blur(6px);
+}
+
+.fp-story-num {
+  left: 10px;
+  font-family: var(--font-family-display);
+  color: #fff;
+  background: rgba(5, 8, 18, 0.6);
+}
+
+.fp-story-new {
+  right: 10px;
+  text-transform: uppercase;
+  color: #1a1204;
+  background: #fbbf24;
+}
+
+.fp-story-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex: 1;
+  padding: var(--spacing-md);
+}
+
+.fp-story-body .fp-card-cat {
+  margin: 0 0 var(--spacing-xs);
+}
+
+.fp-story-title {
+  font-size: var(--font-size-base);
+  line-height: 1.3;
+  margin: 0 0 var(--spacing-sm);
+}
+
+.fp-story-title a {
+  color: var(--color-text-primary);
+  text-decoration: none;
+}
+
+/* whole card is the hit area */
+.fp-story-title a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.fp-story-title a:hover {
+  color: var(--color-accent-primary);
+}
+
+.fp-story-title a:focus-visible {
+  outline: none;
+}
+
+.fp-story:has(.fp-story-title a:focus-visible) {
+  outline: 3px solid var(--color-accent-primary);
+  outline-offset: 2px;
+}
+
+.fp-story-foot {
+  display: flex;
+  gap: 6px;
+  margin: auto 0 0;
+  white-space: nowrap;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-tertiary);
+}
+
+/* Phones: compact rows, picture beside the text, so five articles
+   take about one screen instead of five */
+@media (max-width: 559px) {
+  .fp-story {
+    flex-direction: row;
+  }
+
+  .fp-story-media {
+    flex: 0 0 104px;
+    aspect-ratio: auto;
+    min-height: 104px;
+  }
+
+  .fp-story-media.is-fallback {
+    padding: var(--spacing-sm);
+  }
+
+  .fp-story-fallback-label {
+    display: none;
+  }
+
+  .fp-story-new {
+    top: auto;
+    bottom: 8px;
+    right: auto;
+    left: 8px;
+  }
+
+  .fp-story-num {
+    top: 8px;
+    left: 8px;
+  }
+
+  .fp-story-body {
+    padding: var(--spacing-sm) var(--spacing-md);
+  }
+
+  .fp-story-title {
+    margin-bottom: var(--spacing-xs);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fp-story,
+  .fp-story-media img { transition: none; }
+  .fp-story:hover .fp-story-media img { transform: none; }
+  .fp-story:hover,
+  .fp-story:focus-within { transform: none; }
+}
+
+/* ---- Application windows ---- */
+.app-windows {
+  display: grid;
+  gap: var(--spacing-lg);
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 760px) {
+  .app-windows { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1100px) {
+  .app-windows { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+.app-window {
+  --app-accent: var(--color-accent-primary);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--color-bg-secondary);
+  border: 1px solid color-mix(in srgb, var(--app-accent) 28%, var(--color-bg-tertiary));
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.22);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast);
+}
+
+.app-window-etu { --app-accent: #22d3ee; }
+.app-window-parkers { --app-accent: #3b82f6; }
+.app-window-landscaping { --app-accent: #22c55e; }
+
+.app-window:hover,
+.app-window:focus-within {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--app-accent) 60%, transparent);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.3), 0 0 0 1px color-mix(in srgb, var(--app-accent) 25%, transparent);
+}
+
+/* Browser chrome */
+.app-window-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  background: color-mix(in srgb, var(--color-bg-tertiary) 85%, #000);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-text-tertiary) 20%, transparent);
+}
+
+.app-window-dots {
+  display: inline-flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.app-window-dots i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ff5f57;
+}
+
+.app-window-dots i:nth-child(2) { background: #febc2e; }
+.app-window-dots i:nth-child(3) { background: #28c840; }
+
+.app-window-url {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-family: var(--font-family-mono);
+  font-size: 0.72rem;
+  color: var(--color-text-secondary);
+  background: color-mix(in srgb, var(--color-bg-primary) 75%, transparent);
+}
+
+.app-window-url::before {
+  content: "\1F512\FE0E";
+  margin-right: 6px;
+  font-size: 0.62rem;
+  opacity: 0.6;
+}
+
+.app-window-badge {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--app-accent);
+  border: 1px solid color-mix(in srgb, var(--app-accent) 50%, transparent);
+  background: color-mix(in srgb, var(--app-accent) 12%, transparent);
+}
+
+.app-window-screen {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  text-decoration: none;
+  background: var(--color-bg-tertiary);
+}
+
+/* Screenshot or key art, filling the window from the top like a page */
+.app-window-shot {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+  transition: transform 0.6s ease;
+}
+
+/* Light / dark captures follow this site's mode (dark is the default) */
+.app-window-shot-light,
+[data-mode="light"] .app-window-shot-dark {
+  display: none;
+}
+
+[data-mode="light"] .app-window-shot-light {
+  display: block;
+}
+
+.app-window:hover .app-window-shot {
+  transform: scale(1.03);
+}
+
+.has-shot .app-window-panel {
+  display: none;
+}
+
+/* No screenshot yet: a branded panel, not an empty frame */
+.app-window-panel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background:
+    repeating-radial-gradient(circle at 30% 120%, transparent 0 22px, color-mix(in srgb, var(--app-accent) 14%, transparent) 22px 23px),
+    radial-gradient(ellipse at 30% 20%, color-mix(in srgb, var(--app-accent) 40%, transparent), transparent 65%),
+    linear-gradient(160deg, color-mix(in srgb, var(--app-accent) 22%, #0b1220), #070b14);
+}
+
+.app-window-panel-logo {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  border-radius: 14px;
+  filter: drop-shadow(0 4px 18px rgba(0, 0, 0, 0.6));
+}
+
+/* the monogram stands in only when there's no logo */
+.app-window-panel-logo + .app-window-panel-mono {
+  display: none;
+}
+
+.app-window-panel-mono {
+  font-family: var(--font-family-display);
+  font-size: 3rem;
+  font-weight: 900;
+  line-height: 1;
+  color: #fff;
+  text-shadow: 0 0 24px color-mix(in srgb, var(--app-accent) 70%, transparent);
+}
+
+.app-window-panel-host {
+  font-family: var(--font-family-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+/* ETU window: official art, darkened at the foot, official lettering */
+.app-window-etu .app-window-screen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 40%, rgba(5, 8, 18, 0.85));
+  pointer-events: none;
+}
+
+.app-window-etu .app-window-shot {
+  object-position: center;
+}
+
+.app-window-etu-logo {
+  position: absolute;
+  z-index: 2;
+  left: 14px;
+  bottom: 10px;
+  width: 34%;
+  max-width: 150px;
+  height: auto;
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.75));
+}
+
+.app-window-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: var(--spacing-md) var(--spacing-lg) var(--spacing-lg);
+}
+
+.app-window-body .property-card-kicker {
+  margin: 0 0 2px;
+  color: var(--app-accent);
+}
+
+.app-window-name {
+  font-size: var(--font-size-xl);
+  margin: 0 0 var(--spacing-xs);
+  color: var(--color-text-primary);
+}
+
+.app-window-desc {
+  font-size: var(--font-size-sm);
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+  margin: 0 0 var(--spacing-md);
+}
+
+.app-window-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-sm) var(--spacing-md);
+  margin-top: auto;
+}
+
+.app-window-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 16px;
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  text-decoration: none;
+  color: #fff;
+  background: color-mix(in srgb, var(--app-accent) 85%, #000);
+  transition: transform var(--transition-fast), filter var(--transition-fast);
+}
+
+.app-window-etu .app-window-cta {
+  color: #04131a;
+  background: linear-gradient(135deg, #5eead4, #22d3ee 55%, #38bdf8);
+}
+
+.app-window-cta:hover,
+.app-window-cta:focus-visible {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+}
+
+.app-window-alt {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, var(--app-accent) 55%, transparent);
+}
+
+.app-window-alt:hover {
+  color: var(--color-text-primary);
+}
+
+[data-mode="light"] .app-window {
+  box-shadow: 0 12px 30px rgba(30, 58, 95, 0.12);
+}
+
+[data-mode="light"] .app-window-bar {
+  background: #e8edf5;
+}
+
+[data-mode="light"] .app-window-url {
+  background: #fff;
+}
+
+[data-mode="light"] .app-window-etu { --app-accent: #0e7490; }
+[data-mode="light"] .app-window-landscaping { --app-accent: #15803d; }
+
+@media (prefers-reduced-motion: reduce) {
+  .app-window,
+  .app-window-cta,
+  .app-window-shot { transition: none; }
+  .app-window:hover .app-window-shot { transform: none; }
+  .app-window:hover,
+  .app-window:focus-within { transform: none; }
 }

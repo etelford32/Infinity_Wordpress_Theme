@@ -341,6 +341,12 @@ function infinity_seo_json_ld() {
         $page['description'] = $data['description'];
     }
     $graph = array($site, $page);
+    $person = is_front_page() ? infinity_seo_person() : null;
+    if ($person) {
+        $graph[0]['publisher'] = array('@id' => $person['@id']);
+        $graph[1]['about'] = array('@id' => $person['@id']);
+        $graph[] = $person;
+    }
     $post = $data['post'];
     if ($post && in_array($data['schema_type'], array('BlogPosting', 'Article'), true)) {
         $article = array(
@@ -384,6 +390,39 @@ function infinity_seo_json_ld() {
     infinity_seo_print_json_ld(array('@context' => 'https://schema.org', '@graph' => $graph));
 }
 add_action('wp_head', 'infinity_seo_json_ld', 6);
+
+/**
+ * The site owner, on the homepage only: ties the name to the sites and
+ * channel that are theirs. Empty name in the Customizer turns it off.
+ */
+function infinity_seo_person() {
+    $name = infinity_seo_plain_text(get_option('infinity_seo_person_name', 'Elliot Telford'));
+    if ('' === $name) {
+        return null;
+    }
+    $same_as = array(get_option('infinity_youtube_url', 'https://www.youtube.com/@thee.t.6444'));
+    if (function_exists('infinity_property_urls')) {
+        $urls = infinity_property_urls();
+        foreach (array('parkers', 'etu', 'landscaping') as $key) {
+            $same_as[] = $urls[$key] ?? '';
+        }
+    }
+    $same_as = array_values(array_unique(array_filter(array_map('esc_url_raw', (array) apply_filters('infinity_seo_person_same_as', $same_as)))));
+    $person = array(
+        '@type' => 'Person',
+        '@id'   => home_url('/') . '#person',
+        'name'  => $name,
+        'url'   => home_url('/'),
+    );
+    $job = infinity_seo_plain_text(get_option('infinity_seo_person_job', 'Computational astrophysicist'));
+    if ('' !== $job) {
+        $person['jobTitle'] = $job;
+    }
+    if ($same_as) {
+        $person['sameAs'] = $same_as;
+    }
+    return apply_filters('infinity_seo_person', $person);
+}
 
 /** Core retains responsibility for singular canonical tags. */
 function infinity_canonical_tag() {

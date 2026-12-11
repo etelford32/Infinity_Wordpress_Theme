@@ -221,6 +221,8 @@ function infinity_seo_editor_customize($wp_customize) {
         'infinity_seo_home_description' => array('default' => '', 'sanitize_callback' => 'infinity_seo_editor_sanitize_text'),
         'infinity_seo_default_image_id' => array('default' => 0, 'sanitize_callback' => 'infinity_seo_editor_sanitize_image'),
         'infinity_seo_twitter_site' => array('default' => '', 'sanitize_callback' => 'infinity_seo_editor_sanitize_twitter'),
+        'infinity_seo_person_name' => array('default' => 'Elliot Telford', 'sanitize_callback' => 'infinity_seo_editor_sanitize_text'),
+        'infinity_seo_person_job' => array('default' => 'Computational astrophysicist', 'sanitize_callback' => 'infinity_seo_editor_sanitize_text'),
     );
     foreach ($settings as $name => $args) {
         $wp_customize->add_setting($name, array_merge(array('type' => 'option', 'capability' => 'edit_theme_options', 'transport' => 'refresh'), $args));
@@ -241,6 +243,13 @@ function infinity_seo_editor_customize($wp_customize) {
     $wp_customize->add_control('infinity_seo_twitter_site', array(
         'section' => 'infinity_seo', 'type' => 'text', 'label' => __('X / Twitter username', 'infinity'),
         'description' => __('Optional site account, such as @yourname. Enter a username, not a profile URL.', 'infinity'),
+    ));
+    $wp_customize->add_control('infinity_seo_person_name', array(
+        'section' => 'infinity_seo', 'type' => 'text', 'label' => __('Site owner’s name', 'infinity'),
+        'description' => __('Tells search engines who runs this site and links your YouTube channel and project sites to that name. Leave empty to leave it out.', 'infinity'),
+    ));
+    $wp_customize->add_control('infinity_seo_person_job', array(
+        'section' => 'infinity_seo', 'type' => 'text', 'label' => __('Site owner’s job title', 'infinity'),
     ));
 }
 add_action('customize_register', 'infinity_seo_editor_customize');

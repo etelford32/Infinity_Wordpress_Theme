@@ -4,7 +4,7 @@ Theme URI: https://github.com/etelford32/Infinity_Wordpress_Theme
 Author: Elliot Telford & Claude
 Author URI: https://github.com/etelford32
 Description: A cutting-edge WordPress theme for creating interactive astrophysical simulations using Three.js, React, and TypeScript. Features include real-time physics simulations, user-generated content, gamification, community galleries, and integrated subscription management. Perfect for educators, astronomy enthusiasts, researchers, and simulation creators.
-Version: 3.23.0
+Version: 3.24.0
 Requires at least: 6.0
 Tested up to: 6.4
 Requires PHP: 8.0
@@ -2473,35 +2473,6 @@ body.mobile-menu-open .sticky-header {
 .fp-btn-secondary:hover {
   background: var(--color-accent-primary);
   color: #fff;
-}
-
-/* Latest posts list */
-.fp-latest-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--spacing-sm) var(--spacing-xl);
-}
-
-.fp-latest-list li {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--spacing-md);
-  padding: var(--spacing-sm) 0;
-  border-bottom: 1px solid var(--color-bg-tertiary);
-}
-
-.fp-latest-list a {
-  color: var(--color-text-primary);
-  text-decoration: none;
-  font-weight: 500;
-}
-
-.fp-latest-list a:hover {
-  color: var(--color-accent-primary);
 }
 
 /* Front page responsive */

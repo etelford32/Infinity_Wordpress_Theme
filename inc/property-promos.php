@@ -62,6 +62,38 @@ function infinity_property_logo_url($key, $site_url) {
 }
 
 /**
+ * Screenshot for a property's homepage app window: the Customizer
+ * upload (infinity_{key}_preview) wins, then a screenshot bundled in
+ * assets/img/previews/, else '' (the window shows a designed panel).
+ * Static images replace the old live iframes, which were slow, heavy
+ * and showed cookie banners at thumbnail size.
+ *
+ * $mode 'dark' returns the site's dark-theme capture when one is
+ * bundled, so the window matches this site's dark mode; otherwise the
+ * light image (an upload is used for both modes).
+ */
+function infinity_property_preview_url($key, $mode = 'light') {
+    $custom = get_option('infinity_' . $key . '_preview', '');
+    if ($custom) {
+        return $custom;
+    }
+    $bundled = array(
+        'parkers'     => array(
+            'light' => '/assets/img/previews/parkers-physics-preview.webp',
+            'dark'  => '/assets/img/previews/parkers-physics-preview-dark.webp',
+        ),
+        'landscaping' => array(
+            'light' => '/assets/img/previews/telford-landscaping-preview.webp',
+        ),
+    );
+    if (!isset($bundled[$key])) {
+        return '';
+    }
+    $file = isset($bundled[$key][$mode]) ? $bundled[$key][$mode] : $bundled[$key]['light'];
+    return INFINITY_URI . $file;
+}
+
+/**
  * ETU teaser video: Customizer URL wins; otherwise auto-detect the
  * newest video in the media library whose name starts with ETU_Vid
  * (e.g. ETU_Vid1.mp4 uploaded to the media folder).

@@ -11,7 +11,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Theme version
-define('INFINITY_VERSION', '3.23.0');
+define('INFINITY_VERSION', '3.24.0');
 
 // Theme directory paths
 define('INFINITY_DIR', get_template_directory());
@@ -681,6 +681,24 @@ function infinity_customize_register($wp_customize) {
         )));
     }
 
+    // Homepage app window screenshots (16:10, e.g. 1280x800)
+    $preview_fields = array(
+        'infinity_parkers_preview'     => __('Parker\'s Physics homepage preview', 'infinity'),
+        'infinity_landscaping_preview' => __('Telford Landscaping homepage preview', 'infinity'),
+    );
+    foreach ($preview_fields as $preview_id => $preview_label) {
+        $wp_customize->add_setting($preview_id, array(
+            'type'              => 'option',
+            'default'           => '',
+            'sanitize_callback' => 'esc_url_raw',
+        ));
+        $wp_customize->add_control(new WP_Customize_Image_Control($wp_customize, $preview_id, array(
+            'label'       => $preview_label,
+            'description' => esc_html__('A 16:10 screenshot of the site (1280x800 is ideal) for its window on the homepage.', 'infinity'),
+            'section'     => 'infinity_steam_settings',
+        )));
+    }
+
     $wp_customize->add_setting('infinity_etu_embed', array(
         'type'              => 'option',
         'default'           => 0,
@@ -695,7 +713,7 @@ function infinity_customize_register($wp_customize) {
 
     $wp_customize->add_control(new WP_Customize_Image_Control($wp_customize, 'infinity_etu_band_art', array(
         'label'       => esc_html__('Official ETU 2175 key art', 'infinity'),
-        'description' => esc_html__('Shown in the game band and preview card. Leave empty to pull from Steam (with a bundled fallback).', 'infinity'),
+        'description' => esc_html__('Shown in the homepage demo card, app window and game band. Leave empty to use the bundled MEGABOT art.', 'infinity'),
         'section'     => 'infinity_steam_settings',
     )));
 
@@ -1231,13 +1249,6 @@ function infinity_enqueue_navigation_scripts() {
             INFINITY_VERSION,
             true
         );
-        wp_enqueue_script(
-            'infinity-steam-fit',
-            INFINITY_URI . '/assets/js/steam-fit.js',
-            array(),
-            INFINITY_VERSION,
-            true
-        );
     }
 }
 add_action('wp_enqueue_scripts', 'infinity_enqueue_navigation_scripts');
@@ -1553,6 +1564,58 @@ function infinity_reading_minutes($post = null) {
     $text  = wp_strip_all_tags(strip_shortcodes((string) $post->post_content));
     $words = preg_match_all('/[\p{L}\p{N}][\p{L}\p{N}\'’-]*/u', $text);
     return max(1, (int) round(((int) $words) / 225));
+}
+
+/**
+ * One homepage story card for the current post in the loop: a picture
+ * area on top (the featured image, or a panel tinted by the post's
+ * pillar when there isn't one), then category, title, short date and
+ * reading time. The Latest row and the topic sections share it so every
+ * card on the page has the same shape.
+ *
+ * @param int $num Position badge (01, 02, ...) on the picture; 0 for none.
+ */
+function infinity_fp_story_card($num = 0) {
+    $post   = get_post();
+    $cats   = get_the_category();
+    $pillar = infinity_post_pillar($post);
+    $mins   = infinity_reading_minutes($post);
+    $fresh  = time() - (int) get_post_time('U', true) < 7 * DAY_IN_SECONDS;
+    $thumb  = has_post_thumbnail();
+    ?>
+    <article class="fp-story">
+        <a class="fp-story-media<?php echo $thumb ? '' : ' is-fallback fp-story-tint-' . esc_attr($pillar ? $pillar : 'none'); ?>" href="<?php the_permalink(); ?>" aria-hidden="true" tabindex="-1">
+            <?php if ($thumb) : ?>
+                <?php the_post_thumbnail('medium_large', array('loading' => 'lazy', 'decoding' => 'async', 'sizes' => '(min-width: 1024px) 300px, (min-width: 560px) 50vw, 100vw')); ?>
+            <?php else : ?>
+                <span class="fp-story-fallback-label"><?php echo esc_html($cats ? $cats[0]->name : get_bloginfo('name')); ?></span>
+            <?php endif; ?>
+            <?php if ($num) : ?>
+                <span class="fp-story-num"><?php echo esc_html(sprintf('%02d', $num)); ?></span>
+            <?php endif; ?>
+            <?php if ($fresh) : ?>
+                <span class="fp-story-new"><?php esc_html_e('New', 'infinity'); ?></span>
+            <?php endif; ?>
+        </a>
+        <div class="fp-story-body">
+            <?php if ($cats) : ?>
+                <span class="fp-card-cat"><?php echo esc_html($cats[0]->name); ?></span>
+            <?php endif; ?>
+            <h3 class="fp-story-title"><a href="<?php the_permalink(); ?>"><?php the_title(); ?></a></h3>
+            <p class="fp-story-foot">
+                <time datetime="<?php echo esc_attr(get_the_date('c')); ?>"><?php echo esc_html(get_the_date('M j, Y')); ?></time>
+                <span aria-hidden="true">&middot;</span>
+                <span>
+                    <?php
+                    /* translators: %s: estimated reading time in minutes */
+                    echo esc_html(sprintf(_n('%s min', '%s min', $mins, 'infinity'), number_format_i18n($mins)));
+                    ?>
+                </span>
+                <?php if ($fresh) : ?><span class="screen-reader-text"><?php esc_html_e('New', 'infinity'); ?></span><?php endif; ?>
+            </p>
+        </div>
+    </article>
+    <?php
 }
 
 /**
