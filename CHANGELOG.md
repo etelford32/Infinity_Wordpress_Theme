@@ -7,22 +7,21 @@ entries are in release order, newest first.
 
 - **Homepage, decluttered** (`front-page.php`, `assets/css/front-page.css`):
   - **Hero demo card:** the Steam widget iframe is replaced by a compact
-    Explore the Universe 2175 card with the official MEGABOT art, a
-    "Free demo · live now" status and a visible demo link (button plus
-    the real address, `exploretheuniverse2175.com/demo`). Before the
-    release moment (`infinity_etu_demo_at()`) it reads "Sign up for demo
-    day" and links to the sign-up instead. The "Also new" pills are gone.
-  - **Demo modal** (`assets/js/etu-demo-modal.js`): a plain click on any
-    demo link opens a native `<dialog>`. Emphasis, top to bottom: Play the
-    free demo (primary), Wishlist on Steam (the ETU plate), then a quiet
-    text link to ExploreTheUniverse2175.com. Links still work with
-    JavaScript off, in new tabs and for crawlers; Esc and backdrop clicks
-    close it and focus returns to the opener. Opener clicks are tagged
-    `cta=demo_modal` so they aren't counted as outbound demo clicks.
+    Explore the Universe 2175 card with the official MEGABOT art and a
+    "Free demo · live now" status. It stacks three links in falling order
+    of emphasis: Play the free demo (bright button showing the real
+    address, `exploretheuniverse2175.com/demo`), Wishlist on Steam (the
+    ETU plate) and a quiet text link to ExploreTheUniverse2175.com. Before
+    the release moment (`infinity_etu_demo_at()`) the demo link reads
+    "Sign up for demo day" and goes to the sign-up instead. Every link is
+    an ordinary link with no pop-up. The "Also new" pills are gone.
   - **Latest articles:** the five newest posts in one row right under the
-    hero (two columns on tablets, compact thumbnail rows on phones). It
-    replaces the "Latest from the blog" list at the bottom of the page.
-    The pillar sections skip these five.
+    hero. There are two columns on tablets, with the newest as a wide
+    card, and compact thumbnail rows on phones. Every card has the same
+    shape. A post without a featured image gets a panel tinted by its
+    pillar (health, space, mind, science, travel), so the row never goes
+    ragged. The section replaces the "Latest from the blog" list at the
+    bottom, and the pillar sections skip these five.
   - **Application windows:** the property strip is now "Three apps, one
     universe". It shows ETU, Parker's Physics and Telford Landscaping as
     browser windows (address bar, Live / Demo live badge, live site

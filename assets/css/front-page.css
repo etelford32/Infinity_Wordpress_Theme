@@ -933,10 +933,11 @@
 }
 
 /* ==========================================================================
-   20.0 Homepage v3 — demo card, latest five, app windows, demo modal
+   20.0 Homepage v3 — demo card, latest five, app windows
    The hero's right column is a compact Explore the Universe 2175 demo
-   card (the Steam widget it replaces was heavy and crowded the fold).
-   Its link opens the demo modal; the five newest articles get their own
+   card (the Steam widget it replaces was heavy and crowded the fold):
+   demo link, then the Steam wishlist, then the game's site, in falling
+   order of emphasis. The five newest articles get their own
    section right under the hero; the three apps render as browser
    windows with their live site inside.
    ========================================================================== */
@@ -1011,8 +1012,7 @@
 }
 
 /* Round play glyph over the art */
-.hero-demo-play,
-.etu-demo-modal-play-icon {
+.hero-demo-play {
   display: inline-block;
   flex-shrink: 0;
   border-radius: 50%;
@@ -1034,8 +1034,7 @@
   transition: transform var(--transition-fast), background var(--transition-fast);
 }
 
-.hero-demo-play::before,
-.etu-demo-modal-play-icon::before {
+.hero-demo-play::before {
   content: "";
   position: absolute;
   left: 54%;
@@ -1084,8 +1083,7 @@
   background: #f59e0b;
 }
 
-.is-live .hero-demo-dot,
-.etu-demo-modal .hero-demo-dot {
+.is-live .hero-demo-dot {
   background: #34d399;
   box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7);
   animation: hero-demo-pulse 2s ease-out infinite;
@@ -1144,6 +1142,39 @@
   text-underline-offset: 2px;
 }
 
+/* Second: the Steam wishlist plate, full card width */
+.hero-demo-wishlist {
+  margin-top: var(--spacing-sm);
+}
+
+.hero-demo-wishlist .etu-wishlist {
+  display: flex;
+  width: 100%;
+}
+
+/* Third: the game's site, a quiet text link */
+.hero-demo-site {
+  display: block;
+  margin-top: var(--spacing-sm);
+  text-align: center;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: #b8c3dd;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: rgba(94, 234, 212, 0.5);
+}
+
+.hero-demo-site:hover,
+.hero-demo-site:focus-visible {
+  color: #fff;
+  text-decoration-color: #5eead4;
+}
+
+[data-mode="light"] .hero-demo-site { color: #3b4566; }
+[data-mode="light"] .hero-demo-site:hover,
+[data-mode="light"] .hero-demo-site:focus-visible { color: #10162e; }
+
 .bh-armed .hero-demo-card,
 .bh-armed .hero-demo-card span {
   cursor: auto;
@@ -1178,8 +1209,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .hero-demo-card,
-  .is-live .hero-demo-dot,
-  .etu-demo-modal .hero-demo-dot { animation: none; }
+  .is-live .hero-demo-dot { animation: none; }
   .hero-demo-art img,
   .hero-demo-play,
   .hero-demo-link { transition: none; }
@@ -1205,6 +1235,21 @@
 
   .fp-latest-item.is-first {
     grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 560px) and (max-width: 1023px) {
+  .fp-latest-item.is-first .fp-latest-card {
+    flex-direction: row;
+  }
+
+  .fp-latest-item.is-first .fp-latest-media {
+    flex: 0 0 48%;
+    aspect-ratio: 16 / 10;
+  }
+
+  .fp-latest-item.is-first .fp-latest-title {
+    font-size: var(--font-size-xl);
   }
 }
 
@@ -1243,9 +1288,11 @@
 }
 
 .fp-latest-media {
+  position: relative;
   display: block;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 16 / 10;
   overflow: hidden;
+  background: var(--color-bg-tertiary);
 }
 
 .fp-latest-media img {
@@ -1253,53 +1300,87 @@
   height: 100%;
   object-fit: cover;
   display: block;
+  transition: transform 0.5s ease;
+}
+
+.fp-latest-card:hover .fp-latest-media img {
+  transform: scale(1.04);
+}
+
+/* No featured image: a panel tinted by the post's pillar, with its
+   category set large, so it reads as designed rather than missing */
+.fp-latest-media.is-fallback {
+  --tint-a: #4f46e5;
+  --tint-b: #0f172a;
+  display: flex;
+  align-items: flex-end;
+  padding: var(--spacing-md);
+  background:
+    radial-gradient(circle at 80% 15%, color-mix(in srgb, var(--tint-a) 55%, transparent), transparent 60%),
+    radial-gradient(circle at 10% 110%, color-mix(in srgb, var(--tint-a) 30%, transparent), transparent 55%),
+    var(--tint-b);
+}
+
+.fp-latest-media.fp-latest-tint-health { --tint-a: #f43f5e; --tint-b: #1c0f1a; }
+.fp-latest-media.fp-latest-tint-space { --tint-a: #6366f1; --tint-b: #0b1026; }
+.fp-latest-media.fp-latest-tint-mind { --tint-a: #a855f7; --tint-b: #150d24; }
+.fp-latest-media.fp-latest-tint-science { --tint-a: #10b981; --tint-b: #0a1a17; }
+.fp-latest-media.fp-latest-tint-travel { --tint-a: #f59e0b; --tint-b: #1d150a; }
+
+.fp-latest-fallback-label {
+  font-family: var(--font-family-display);
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1.15;
+  color: rgba(255, 255, 255, 0.92);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+}
+
+/* Number and New tag ride on the picture, so the text below starts at
+   the same height in every card */
+.fp-latest-num,
+.fp-latest-new {
+  position: absolute;
+  top: 10px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  line-height: 1.5;
+  backdrop-filter: blur(6px);
+}
+
+.fp-latest-num {
+  left: 10px;
+  font-family: var(--font-family-display);
+  color: #fff;
+  background: rgba(5, 8, 18, 0.6);
+}
+
+.fp-latest-new {
+  right: 10px;
+  text-transform: uppercase;
+  color: #1a1204;
+  background: #fbbf24;
 }
 
 .fp-latest-body {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   flex: 1;
   padding: var(--spacing-md);
 }
 
-.fp-latest-meta {
-  display: flex;
-  align-items: baseline;
-  gap: var(--spacing-sm);
+.fp-latest-body .fp-card-cat {
   margin: 0 0 var(--spacing-xs);
-}
-
-.fp-latest-meta .fp-card-cat {
-  margin: 0;
-}
-
-.fp-latest-num {
-  font-family: var(--font-family-display);
-  font-size: var(--font-size-sm);
-  font-weight: 800;
-  color: var(--color-text-tertiary);
 }
 
 .fp-latest-title {
   font-size: var(--font-size-base);
   line-height: 1.3;
   margin: 0 0 var(--spacing-sm);
-}
-
-.fp-latest-new {
-  margin-left: auto;
-  padding: 1px 7px;
-  border-radius: 999px;
-  font-size: 0.65rem;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: #fbbf24;
-  background: color-mix(in srgb, #f59e0b 18%, transparent);
-}
-
-[data-mode="light"] .fp-latest-new {
-  color: #b45309;
 }
 
 .fp-latest-title a {
@@ -1329,15 +1410,14 @@
 
 .fp-latest-foot {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0 6px;
-  white-space: nowrap;
+  gap: 6px;
   margin: auto 0 0;
+  white-space: nowrap;
   font-size: var(--font-size-sm);
   color: var(--color-text-tertiary);
 }
 
-/* Phones: compact rows, thumbnail beside the text, so five articles
+/* Phones: compact rows, picture beside the text, so five articles
    take about one screen instead of five */
 @media (max-width: 559px) {
   .fp-latest-card {
@@ -1345,8 +1425,29 @@
   }
 
   .fp-latest-media {
-    flex: 0 0 96px;
+    flex: 0 0 104px;
     aspect-ratio: auto;
+    min-height: 104px;
+  }
+
+  .fp-latest-media.is-fallback {
+    padding: var(--spacing-sm);
+  }
+
+  .fp-latest-fallback-label {
+    display: none;
+  }
+
+  .fp-latest-new {
+    top: auto;
+    bottom: 8px;
+    right: auto;
+    left: 8px;
+  }
+
+  .fp-latest-num {
+    top: 8px;
+    left: 8px;
   }
 
   .fp-latest-body {
@@ -1359,7 +1460,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fp-latest-card { transition: none; }
+  .fp-latest-card,
+  .fp-latest-media img { transition: none; }
+  .fp-latest-card:hover .fp-latest-media img { transform: none; }
   .fp-latest-card:hover,
   .fp-latest-card:focus-within { transform: none; }
 }
@@ -1591,207 +1694,4 @@
   .app-window-cta { transition: none; }
   .app-window:hover,
   .app-window:focus-within { transform: none; }
-}
-
-/* ---- Demo modal ---- */
-.etu-demo-modal {
-  /* the theme's global margin reset would pin a dialog top-left */
-  position: fixed;
-  inset: 0;
-  margin: auto;
-  height: fit-content;
-  width: min(500px, calc(100vw - 2rem));
-  max-height: calc(100svh - 2rem);
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-xl);
-  background: transparent;
-  color: #e6ecff;
-  overflow: visible;
-}
-
-.etu-demo-modal::backdrop {
-  background: rgba(3, 6, 14, 0.72);
-  backdrop-filter: blur(6px);
-}
-
-.etu-demo-modal[open] {
-  animation: etu-modal-in 0.22s ease-out;
-}
-
-@keyframes etu-modal-in {
-  from { opacity: 0; transform: translateY(12px) scale(0.98); }
-  to   { opacity: 1; transform: none; }
-}
-
-.etu-demo-modal-open {
-  overflow: hidden;
-}
-
-.etu-demo-modal-panel {
-  position: relative;
-  max-height: calc(100svh - 2rem);
-  overflow: auto;
-  border-radius: var(--radius-xl);
-  background: linear-gradient(170deg, #0f1a30, #070b16 60%);
-  border: 1px solid rgba(94, 234, 212, 0.35);
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), 0 0 50px rgba(34, 211, 238, 0.18);
-}
-
-.etu-demo-modal-close {
-  position: absolute;
-  z-index: 2;
-  top: 10px;
-  right: 10px;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  background: rgba(4, 8, 18, 0.6);
-  color: #fff;
-  cursor: pointer;
-}
-
-.etu-demo-modal-close:hover,
-.etu-demo-modal-close:focus-visible {
-  background: rgba(4, 8, 18, 0.9);
-  border-color: #5eead4;
-}
-
-.etu-demo-modal-art {
-  position: relative;
-  aspect-ratio: 16 / 7;
-  overflow: hidden;
-}
-
-.etu-demo-modal-art > img:first-child {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.etu-demo-modal-art::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(7, 11, 22, 0.1) 30%, #0b1325);
-}
-
-.etu-demo-modal-logo {
-  position: absolute;
-  z-index: 1;
-  left: var(--spacing-lg);
-  bottom: 10px;
-  width: 120px;
-  height: auto;
-  filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.7));
-}
-
-.etu-demo-modal-body {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  padding: var(--spacing-md) var(--spacing-lg) var(--spacing-lg);
-}
-
-.etu-demo-modal-body .hero-demo-status {
-  align-self: flex-start;
-}
-
-.etu-demo-modal-title {
-  font-family: var(--font-family-display);
-  font-size: 1.6rem;
-  line-height: 1.15;
-  margin: 0 0 var(--spacing-xs);
-  color: #fff;
-}
-
-.etu-demo-modal-desc {
-  margin: 0 0 var(--spacing-lg);
-  font-size: var(--font-size-sm);
-  line-height: 1.55;
-  color: #b8c3dd;
-}
-
-/* 1. Primary: the demo they asked for */
-.etu-demo-modal-play {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 15px 20px;
-  border-radius: var(--radius-lg);
-  font-size: 1.15rem;
-  font-weight: 800;
-  text-decoration: none;
-  color: #04131a;
-  background: linear-gradient(135deg, #5eead4, #22d3ee 55%, #38bdf8);
-  box-shadow: 0 10px 28px rgba(34, 211, 238, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.5);
-  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
-}
-
-.etu-demo-modal-play:hover,
-.etu-demo-modal-play:focus-visible {
-  transform: translateY(-2px);
-  box-shadow: 0 14px 36px rgba(34, 211, 238, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.5);
-}
-
-.etu-demo-modal-play:focus-visible {
-  outline: 3px solid #fff;
-  outline-offset: 3px;
-}
-
-.etu-demo-modal-play-icon {
-  width: 26px;
-  height: 26px;
-  background: #04131a;
-}
-
-.etu-demo-modal-play-icon::before {
-  color: #5eead4;
-  border-width: 6px 0 6px 10px;
-}
-
-/* 2. Strong secondary: the Steam wishlist plate, full width */
-.etu-demo-modal-wishlist {
-  margin-top: var(--spacing-md);
-}
-
-.etu-demo-modal-wishlist .etu-wishlist {
-  display: flex;
-  width: 100%;
-}
-
-.etu-demo-modal-note {
-  margin: 6px 0 0;
-  text-align: center;
-  font-size: var(--font-size-xs);
-  color: #8994b3;
-}
-
-/* 3. Quiet tertiary: the game's site */
-.etu-demo-modal-site {
-  align-self: center;
-  margin-top: var(--spacing-md);
-  padding: 4px 2px;
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-  color: #b8c3dd;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  text-decoration-color: rgba(94, 234, 212, 0.5);
-}
-
-.etu-demo-modal-site:hover,
-.etu-demo-modal-site:focus-visible {
-  color: #fff;
-  text-decoration-color: #5eead4;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .etu-demo-modal[open] { animation: none; }
-  .etu-demo-modal-play { transition: none; }
 }

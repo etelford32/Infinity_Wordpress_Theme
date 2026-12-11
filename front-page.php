@@ -41,9 +41,8 @@ $infinity_etu_video   = infinity_etu_video_url();
 /*
  * The free demo is the game's front door. Once the release moment has
  * passed it links straight to the demo; before that it links to the
- * demo-day sign-up. The hero card shows the link itself, and a click
- * opens the demo modal (wishlist + site) — the link still works with
- * JavaScript off or in a new tab.
+ * demo-day sign-up. The hero card stacks the demo link, the Steam
+ * wishlist and the game's site, in that order of emphasis.
  */
 $infinity_demo_live = infinity_etu_demo_live();
 $infinity_demo_path = $infinity_demo_live ? 'demo' : 'login?mode=signup&redirect=%2Fdemo';
@@ -214,7 +213,7 @@ $infinity_lead_pillar = $infinity_lead_ids ? infinity_post_pillar($infinity_lead
                 </div>
 
                 <aside class="hero-demo-card<?php echo $infinity_demo_live ? ' is-live' : ''; ?>" aria-labelledby="hero-demo-title">
-                    <a class="hero-demo-art" href="<?php echo esc_url(infinity_etu_site_link($infinity_demo_path, 'home_hero_demo', 'art')); ?>" target="_blank" rel="noopener" data-etu-demo-open tabindex="-1" aria-hidden="true"<?php infinity_project_attrs('etu', 'home_hero_demo', 'demo_modal_art'); ?>>
+                    <a class="hero-demo-art" href="<?php echo esc_url(infinity_etu_site_link($infinity_demo_path, 'home_hero_demo', 'art')); ?>" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"<?php infinity_project_attrs('etu', 'home_hero_demo', 'art'); ?>>
                         <img src="<?php echo esc_url(infinity_etu_hub_art()); ?>" alt="" width="1122" height="760" loading="eager" decoding="async">
                         <span class="hero-demo-play" aria-hidden="true"></span>
                     </a>
@@ -228,9 +227,15 @@ $infinity_lead_pillar = $infinity_lead_ids ? infinity_post_pillar($infinity_lead
                             ?>
                         </p>
                         <h2 class="hero-demo-title" id="hero-demo-title"><?php esc_html_e('Explore the Universe 2175', 'infinity'); ?></h2>
-                        <a class="hero-demo-link" href="<?php echo esc_url(infinity_etu_site_link($infinity_demo_path, 'home_hero_demo', 'demo')); ?>" target="_blank" rel="noopener" data-etu-demo-open aria-haspopup="dialog"<?php infinity_project_attrs('etu', 'home_hero_demo', 'demo_modal'); ?>>
+                        <a class="hero-demo-link" href="<?php echo esc_url(infinity_etu_site_link($infinity_demo_path, 'home_hero_demo', 'demo')); ?>" target="_blank" rel="noopener"<?php infinity_project_attrs('etu', 'home_hero_demo', 'demo'); ?>>
                             <span class="hero-demo-link-label"><?php echo $infinity_demo_live ? esc_html__('Play the free demo', 'infinity') : esc_html__('Sign up for demo day', 'infinity'); ?> <span aria-hidden="true">&rarr;</span></span>
                             <span class="hero-demo-link-url"><?php echo esc_html($infinity_demo_host . ($infinity_demo_live ? '/demo' : '')); ?></span>
+                        </a>
+                        <div class="hero-demo-wishlist">
+                            <?php infinity_etu_wishlist_cta(array('size' => 'md', 'campaign' => 'homepage_hero')); ?>
+                        </div>
+                        <a class="hero-demo-site" href="<?php echo esc_url(infinity_project_href($etu_site_url, 'home_hero_demo', 'website')); ?>" target="_blank" rel="noopener"<?php infinity_project_attrs('etu', 'home_hero_demo', 'website'); ?>>
+                            <?php printf(esc_html__('Visit %s', 'infinity'), esc_html($infinity_demo_host)); ?> <span aria-hidden="true">&rarr;</span>
                         </a>
                     </div>
                 </aside>
@@ -260,32 +265,41 @@ $infinity_lead_pillar = $infinity_lead_ids ? infinity_post_pillar($infinity_lead
                     $infinity_lcats = get_the_category();
                     $infinity_lmin  = infinity_reading_minutes(get_post());
                 ?>
-                    <li class="fp-latest-item<?php echo 1 === $infinity_li ? ' is-first' : ''; ?><?php echo has_post_thumbnail() ? ' has-media' : ''; ?>">
+                    <?php
+                    // Same shape for every card: a picture area on top. A post
+                    // without a featured image gets a panel tinted by its
+                    // pillar, so the row never goes ragged.
+                    $infinity_lpillar = infinity_post_pillar(get_post());
+                    $infinity_lnew    = time() - (int) get_post_time('U', true) < 7 * DAY_IN_SECONDS;
+                    ?>
+                    <li class="fp-latest-item<?php echo 1 === $infinity_li ? ' is-first' : ''; ?>">
                         <article class="fp-latest-card">
-                            <?php if (has_post_thumbnail()) : ?>
-                                <a class="fp-latest-media" href="<?php the_permalink(); ?>" aria-hidden="true" tabindex="-1">
+                            <a class="fp-latest-media<?php echo has_post_thumbnail() ? '' : ' is-fallback fp-latest-tint-' . esc_attr($infinity_lpillar ? $infinity_lpillar : 'none'); ?>" href="<?php the_permalink(); ?>" aria-hidden="true" tabindex="-1">
+                                <?php if (has_post_thumbnail()) : ?>
                                     <?php the_post_thumbnail('medium_large', array('loading' => 'lazy', 'decoding' => 'async', 'sizes' => '(min-width: 1024px) 260px, (min-width: 560px) 50vw, 100vw')); ?>
-                                </a>
-                            <?php endif; ?>
+                                <?php else : ?>
+                                    <span class="fp-latest-fallback-label"><?php echo esc_html($infinity_lcats ? $infinity_lcats[0]->name : get_bloginfo('name')); ?></span>
+                                <?php endif; ?>
+                                <span class="fp-latest-num"><?php echo esc_html(sprintf('%02d', $infinity_li)); ?></span>
+                                <?php if ($infinity_lnew) : ?>
+                                    <span class="fp-latest-new"><?php esc_html_e('New', 'infinity'); ?></span>
+                                <?php endif; ?>
+                            </a>
                             <div class="fp-latest-body">
-                                <p class="fp-latest-meta">
-                                    <span class="fp-latest-num" aria-hidden="true"><?php echo esc_html(sprintf('%02d', $infinity_li)); ?></span>
-                                    <?php if ($infinity_lcats) : ?>
-                                        <span class="fp-card-cat"><?php echo esc_html($infinity_lcats[0]->name); ?></span>
-                                    <?php endif; ?>
-                                    <?php if (time() - (int) get_post_time('U', true) < 7 * DAY_IN_SECONDS) : ?>
-                                        <span class="fp-latest-new"><?php esc_html_e('New', 'infinity'); ?></span>
-                                    <?php endif; ?>
-                                </p>
+                                <?php if ($infinity_lcats) : ?>
+                                    <span class="fp-card-cat"><?php echo esc_html($infinity_lcats[0]->name); ?></span>
+                                <?php endif; ?>
                                 <h3 class="fp-latest-title"><a href="<?php the_permalink(); ?>"><?php the_title(); ?></a></h3>
                                 <p class="fp-latest-foot">
-                                    <time datetime="<?php echo esc_attr(get_the_date('c')); ?>"><?php echo esc_html(get_the_date()); ?></time>
-                                    <span><span aria-hidden="true">&middot;</span>
+                                    <time datetime="<?php echo esc_attr(get_the_date('c')); ?>"><?php echo esc_html(get_the_date('M j, Y')); ?></time>
+                                    <span aria-hidden="true">&middot;</span>
+                                    <span>
                                         <?php
                                         /* translators: %s: estimated reading time in minutes */
-                                        echo esc_html(sprintf(_n('%s min read', '%s min read', $infinity_lmin, 'infinity'), number_format_i18n($infinity_lmin)));
+                                        echo esc_html(sprintf(_n('%s min', '%s min', $infinity_lmin, 'infinity'), number_format_i18n($infinity_lmin)));
                                         ?>
                                     </span>
+                                    <?php if ($infinity_lnew) : ?><span class="screen-reader-text"><?php esc_html_e('New', 'infinity'); ?></span><?php endif; ?>
                                 </p>
                             </div>
                         </article>
@@ -310,7 +324,6 @@ $infinity_lead_pillar = $infinity_lead_ids ? infinity_post_pillar($infinity_lead
             'badge'   => $infinity_demo_live ? __('Demo live', 'infinity') : __('Demo soon', 'infinity'),
             'cta'     => $infinity_demo_live ? __('Play the free demo', 'infinity') : __('Sign up for demo day', 'infinity'),
             'cta_url' => infinity_etu_site_link($infinity_demo_path, 'home_apps', 'demo'),
-            'modal'   => true,
             'alt'     => $infinity_hub_etu ? __('Trailer & factions', 'infinity') : '',
             'alt_url' => $infinity_hub_etu,
             'mono'    => '2175',
@@ -328,7 +341,6 @@ $infinity_lead_pillar = $infinity_lead_ids ? infinity_post_pillar($infinity_lead
             'badge'   => __('Live', 'infinity'),
             'cta'     => __('Explore Earth live', 'infinity'),
             'cta_url' => infinity_project_href($parkers_url, 'home_apps', 'primary'),
-            'modal'   => false,
             'alt'     => __('All simulations', 'infinity'),
             'alt_url' => $infinity_hub_pp ?: home_url('/simulations/'),
             'mono'    => 'PP',
@@ -344,7 +356,6 @@ $infinity_lead_pillar = $infinity_lead_ids ? infinity_post_pillar($infinity_lead
             'badge'   => '',
             'cta'     => __('Design your yard', 'infinity'),
             'cta_url' => infinity_project_href($landscaping_url, 'home_apps', 'primary'),
-            'modal'   => false,
             'alt'     => '',
             'alt_url' => '',
             'mono'    => 'TL',
@@ -399,7 +410,7 @@ $infinity_lead_pillar = $infinity_lead_ids ? infinity_post_pillar($infinity_lead
                         <h3 class="app-window-name" id="app-<?php echo esc_attr($infinity_app['key']); ?>-name"><?php echo esc_html($infinity_app['name']); ?></h3>
                         <p class="app-window-desc"><?php echo esc_html($infinity_app['desc']); ?></p>
                         <div class="app-window-actions">
-                            <a class="app-window-cta" href="<?php echo esc_url($infinity_app['cta_url']); ?>" target="_blank" rel="noopener"<?php echo $infinity_app['modal'] ? ' data-etu-demo-open aria-haspopup="dialog"' : ''; ?><?php infinity_project_attrs($infinity_app['key'], 'home_apps', $infinity_app['modal'] ? 'demo_modal' : 'primary'); ?>>
+                            <a class="app-window-cta" href="<?php echo esc_url($infinity_app['cta_url']); ?>" target="_blank" rel="noopener"<?php infinity_project_attrs($infinity_app['key'], 'home_apps', 'etu' === $infinity_app['key'] ? 'demo' : 'primary'); ?>>
                                 <?php echo esc_html($infinity_app['cta']); ?> <span aria-hidden="true">&rarr;</span>
                             </a>
                             <?php if ($infinity_app['alt'] && $infinity_app['alt_url']) : ?>
@@ -709,51 +720,6 @@ $infinity_lead_pillar = $infinity_lead_ids ? infinity_post_pillar($infinity_lead
         </div>
     </section>
     <?php endif; ?>
-
-    <!-- ================= Demo modal ================= -->
-    <?php
-    /*
-     * Opened by any [data-etu-demo-open] link on this page. Emphasis,
-     * top to bottom: the demo the visitor just asked for, the Steam
-     * wishlist (the launch lever), then the game's site as a quiet link.
-     */
-    ?>
-    <dialog class="etu-demo-modal" id="etu-demo-modal" aria-labelledby="etu-demo-modal-title" aria-describedby="etu-demo-modal-desc">
-        <div class="etu-demo-modal-panel">
-            <button type="button" class="etu-demo-modal-close" data-etu-demo-close aria-label="<?php esc_attr_e('Close', 'infinity'); ?>">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-            </button>
-            <div class="etu-demo-modal-art" aria-hidden="true">
-                <img src="<?php echo esc_url(infinity_etu_hub_art()); ?>" alt="" width="1122" height="760" loading="lazy" decoding="async">
-                <img class="etu-demo-modal-logo" src="<?php echo esc_url(infinity_etu_type('etu-logo')); ?>" alt="" width="760" height="356" loading="lazy" decoding="async">
-            </div>
-            <div class="etu-demo-modal-body">
-                <p class="hero-demo-status">
-                    <span class="hero-demo-dot" aria-hidden="true"></span>
-                    <?php echo $infinity_demo_live ? esc_html__('Free demo · live now', 'infinity') : esc_html(sprintf(__('Free demo · %s', 'infinity'), infinity_etu_demo_date('l, M j'))); ?>
-                </p>
-                <h2 class="etu-demo-modal-title" id="etu-demo-modal-title"><?php echo $infinity_demo_live ? esc_html__('Fly the free demo', 'infinity') : esc_html__('Get ready for demo day', 'infinity'); ?></h2>
-                <p class="etu-demo-modal-desc" id="etu-demo-modal-desc">
-                    <?php esc_html_e('Explore the Universe 2175: an open-galaxy space action-RPG. Escape MEGABOT, rebel against the robots and chart a new galaxy every run.', 'infinity'); ?>
-                </p>
-
-                <a class="etu-demo-modal-play" href="<?php echo esc_url(infinity_etu_site_link($infinity_demo_path, 'home_demo_modal', 'demo')); ?>" target="_blank" rel="noopener"<?php infinity_project_attrs('etu', 'home_demo_modal', 'demo'); ?>>
-                    <span class="etu-demo-modal-play-icon" aria-hidden="true"></span>
-                    <span><?php echo $infinity_demo_live ? esc_html__('Play the free demo', 'infinity') : esc_html__('Sign up for demo day', 'infinity'); ?></span>
-                </a>
-
-                <div class="etu-demo-modal-wishlist">
-                    <?php infinity_etu_wishlist_cta(array('size' => 'md', 'campaign' => 'homepage_demo_modal')); ?>
-                    <p class="etu-demo-modal-note"><?php esc_html_e('Every wishlist boosts launch visibility on Steam.', 'infinity'); ?></p>
-                </div>
-
-                <a class="etu-demo-modal-site" href="<?php echo esc_url(infinity_project_href($etu_site_url, 'home_demo_modal', 'website')); ?>" target="_blank" rel="noopener"<?php infinity_project_attrs('etu', 'home_demo_modal', 'website'); ?>>
-                    <?php printf(esc_html__('Visit %s', 'infinity'), esc_html($infinity_demo_host)); ?> <span aria-hidden="true">&rarr;</span>
-                </a>
-            </div>
-        </div>
-    </dialog>
-
 </div>
 
 <?php get_footer(); ?>

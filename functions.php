@@ -1231,14 +1231,6 @@ function infinity_enqueue_navigation_scripts() {
             INFINITY_VERSION,
             true
         );
-        // Hero demo card + app windows open the ETU demo modal
-        wp_enqueue_script(
-            'infinity-etu-demo-modal',
-            INFINITY_URI . '/assets/js/etu-demo-modal.js',
-            array(),
-            INFINITY_VERSION,
-            array('in_footer' => true, 'strategy' => 'defer')
-        );
     }
 }
 add_action('wp_enqueue_scripts', 'infinity_enqueue_navigation_scripts');
