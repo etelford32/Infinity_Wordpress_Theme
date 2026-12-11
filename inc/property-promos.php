@@ -62,6 +62,24 @@ function infinity_property_logo_url($key, $site_url) {
 }
 
 /**
+ * Screenshot for a property's homepage app window: the Customizer
+ * upload (infinity_{key}_preview) wins, then a screenshot bundled in
+ * assets/img/previews/, else '' (the window shows a designed panel).
+ * Static images replace the old live iframes, which were slow, heavy
+ * and showed cookie banners at thumbnail size.
+ */
+function infinity_property_preview_url($key) {
+    $custom = get_option('infinity_' . $key . '_preview', '');
+    if ($custom) {
+        return $custom;
+    }
+    $bundled = array(
+        'parkers' => '/assets/img/previews/parkers-physics-preview.webp',
+    );
+    return isset($bundled[$key]) ? INFINITY_URI . $bundled[$key] : '';
+}
+
+/**
  * ETU teaser video: Customizer URL wins; otherwise auto-detect the
  * newest video in the media library whose name starts with ETU_Vid
  * (e.g. ETU_Vid1.mp4 uploaded to the media folder).

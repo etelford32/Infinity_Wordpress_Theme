@@ -22,11 +22,24 @@ entries are in release order, newest first.
     pillar (health, space, mind, science, travel), so the row never goes
     ragged. The section replaces the "Latest from the blog" list at the
     bottom, and the pillar sections skip these five.
+  - **Topic sections** use the same story cards as Latest (one shared
+    renderer, `infinity_fp_story_card()`) in fixed columns: three, or four
+    when a section has four posts. A section with two posts keeps two
+    normal-size cards instead of stretching them across the row. On
+    phones they become compact rows too.
   - **Application windows:** the property strip is now "Three apps, one
     universe". It shows ETU, Parker's Physics and Telford Landscaping as
-    browser windows (address bar, Live / Demo live badge, live site
-    preview) with a description, a primary button and, where there is
-    one, a secondary link.
+    browser windows (address bar, Live / Demo live badge) with a
+    description, a primary button and, where there is one, a secondary
+    link. The windows show **static previews instead of live iframes**.
+    The iframes were slow (3–8 s for Parker's Physics), loaded a whole
+    site on the homepage, and showed its cookie banner and sign-in prompt
+    at thumbnail size. Telford Landscaping's frame came up blank.
+    - Parker's Physics: a bundled 1280x800 homepage screenshot
+      (`assets/img/previews/`).
+    - Telford Landscaping: a branded panel until a screenshot is added.
+    - New Customizer fields under Steam Promotion ("... homepage preview")
+      override either one: `infinity_property_preview_url()`.
   - **ETU art:** the app window, the game band and the demo card use the
     game's official marketing art (`assets/img/etu/`) instead of the
     Steam header and the generic key art. A Customizer upload
@@ -37,6 +50,7 @@ entries are in release order, newest first.
   hero experiment as `demo`.
 - `steam-fit.js` no longer loads on the front page, because the widget is
   gone.
+- Removed the dead `.fp-latest-list` styles (the old bottom list).
 
 ## 3.22.0
 

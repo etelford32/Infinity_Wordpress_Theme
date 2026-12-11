@@ -262,47 +262,9 @@ $infinity_lead_pillar = $infinity_lead_ids ? infinity_post_pillar($infinity_lead
                 while ($infinity_lead_query->have_posts()) :
                     $infinity_lead_query->the_post();
                     $infinity_li++;
-                    $infinity_lcats = get_the_category();
-                    $infinity_lmin  = infinity_reading_minutes(get_post());
                 ?>
-                    <?php
-                    // Same shape for every card: a picture area on top. A post
-                    // without a featured image gets a panel tinted by its
-                    // pillar, so the row never goes ragged.
-                    $infinity_lpillar = infinity_post_pillar(get_post());
-                    $infinity_lnew    = time() - (int) get_post_time('U', true) < 7 * DAY_IN_SECONDS;
-                    ?>
                     <li class="fp-latest-item<?php echo 1 === $infinity_li ? ' is-first' : ''; ?>">
-                        <article class="fp-latest-card">
-                            <a class="fp-latest-media<?php echo has_post_thumbnail() ? '' : ' is-fallback fp-latest-tint-' . esc_attr($infinity_lpillar ? $infinity_lpillar : 'none'); ?>" href="<?php the_permalink(); ?>" aria-hidden="true" tabindex="-1">
-                                <?php if (has_post_thumbnail()) : ?>
-                                    <?php the_post_thumbnail('medium_large', array('loading' => 'lazy', 'decoding' => 'async', 'sizes' => '(min-width: 1024px) 260px, (min-width: 560px) 50vw, 100vw')); ?>
-                                <?php else : ?>
-                                    <span class="fp-latest-fallback-label"><?php echo esc_html($infinity_lcats ? $infinity_lcats[0]->name : get_bloginfo('name')); ?></span>
-                                <?php endif; ?>
-                                <span class="fp-latest-num"><?php echo esc_html(sprintf('%02d', $infinity_li)); ?></span>
-                                <?php if ($infinity_lnew) : ?>
-                                    <span class="fp-latest-new"><?php esc_html_e('New', 'infinity'); ?></span>
-                                <?php endif; ?>
-                            </a>
-                            <div class="fp-latest-body">
-                                <?php if ($infinity_lcats) : ?>
-                                    <span class="fp-card-cat"><?php echo esc_html($infinity_lcats[0]->name); ?></span>
-                                <?php endif; ?>
-                                <h3 class="fp-latest-title"><a href="<?php the_permalink(); ?>"><?php the_title(); ?></a></h3>
-                                <p class="fp-latest-foot">
-                                    <time datetime="<?php echo esc_attr(get_the_date('c')); ?>"><?php echo esc_html(get_the_date('M j, Y')); ?></time>
-                                    <span aria-hidden="true">&middot;</span>
-                                    <span>
-                                        <?php
-                                        /* translators: %s: estimated reading time in minutes */
-                                        echo esc_html(sprintf(_n('%s min', '%s min', $infinity_lmin, 'infinity'), number_format_i18n($infinity_lmin)));
-                                        ?>
-                                    </span>
-                                    <?php if ($infinity_lnew) : ?><span class="screen-reader-text"><?php esc_html_e('New', 'infinity'); ?></span><?php endif; ?>
-                                </p>
-                            </div>
-                        </article>
+                        <?php infinity_fp_story_card($infinity_li); ?>
                     </li>
                 <?php endwhile; wp_reset_postdata(); ?>
             </ol>
@@ -327,25 +289,21 @@ $infinity_lead_pillar = $infinity_lead_ids ? infinity_post_pillar($infinity_lead
             'alt'     => $infinity_hub_etu ? __('Trailer & factions', 'infinity') : '',
             'alt_url' => $infinity_hub_etu,
             'mono'    => '2175',
-            // The game's site refuses embedding, so its window shows
-            // the key art until infinity_etu_embed is enabled
             'art'     => $infinity_etu_win,
-            'embed'   => (bool) get_option('infinity_etu_embed', 0),
         ),
         array(
             'key'     => 'parkers',
             'url'     => $parkers_url,
             'kicker'  => __('Real-time physics', 'infinity'),
             'name'    => __("Parker's Physics", 'infinity'),
-            'desc'    => __('Live Earth weather, aurora forecasts, glaciers watched from orbit and earthquakes crossing a true-radius Earth. Real data, real physics, in your browser.', 'infinity'),
+            'desc'    => __('Fly to Mars, chase a solar storm, spin the real Earth: 70 live simulations on real NASA and NOAA data, free in your browser.', 'infinity'),
             'badge'   => __('Live', 'infinity'),
-            'cta'     => __('Explore Earth live', 'infinity'),
+            'cta'     => __('Launch a simulation', 'infinity'),
             'cta_url' => infinity_project_href($parkers_url, 'home_apps', 'primary'),
             'alt'     => __('All simulations', 'infinity'),
             'alt_url' => $infinity_hub_pp ?: home_url('/simulations/'),
             'mono'    => 'PP',
-            'art'     => '',
-            'embed'   => true,
+            'art'     => infinity_property_preview_url('parkers'),
         ),
         array(
             'key'     => 'landscaping',
@@ -359,8 +317,7 @@ $infinity_lead_pillar = $infinity_lead_ids ? infinity_post_pillar($infinity_lead
             'alt'     => '',
             'alt_url' => '',
             'mono'    => 'TL',
-            'art'     => '',
-            'embed'   => true,
+            'art'     => infinity_property_preview_url('landscaping'),
         ),
     );
     ?>
@@ -385,25 +342,25 @@ $infinity_lead_pillar = $infinity_lead_ids ? infinity_post_pillar($infinity_lead
                             <span class="app-window-badge"><?php echo esc_html($infinity_app['badge']); ?></span>
                         <?php endif; ?>
                     </div>
-                    <a class="property-live app-window-screen" href="<?php echo esc_url(infinity_project_href($infinity_app['url'], 'home_apps', 'screen')); ?>" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"<?php infinity_project_attrs($infinity_app['key'], 'home_apps', 'screen'); ?>
-                       <?php if ($infinity_app['embed']) : ?>data-preview="<?php echo esc_url($infinity_app['url']); ?>"<?php endif; ?>>
-                        <span class="property-live-screen">
-                            <span class="property-live-placeholder">
-                                <span class="property-live-mono"><?php echo esc_html($infinity_app['mono']); ?></span>
-                                <?php if ('etu' === $infinity_app['key'] && $infinity_etu_video) : ?>
-                                    <video class="property-live-art property-live-video" muted loop playsinline preload="none" data-lazy-video data-poster="<?php echo esc_url($infinity_etu_art); ?>">
-                                        <source src="<?php echo esc_url($infinity_etu_video); ?>" type="video/mp4">
-                                    </video>
-                                <?php elseif ($infinity_app['art']) : ?>
-                                    <img class="property-live-art" src="<?php echo esc_url($infinity_app['art']); ?>" data-alt="<?php echo esc_attr(implode('|', $infinity_etu_chain)); ?>" alt="" loading="lazy" decoding="async" onerror="<?php echo esc_attr($infinity_etu_onerror); ?>">
+                    <a class="app-window-screen<?php echo $infinity_app['art'] ? ' has-shot' : ' is-panel'; ?>" href="<?php echo esc_url(infinity_project_href($infinity_app['url'], 'home_apps', 'screen')); ?>" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"<?php infinity_project_attrs($infinity_app['key'], 'home_apps', 'screen'); ?>>
+                        <?php if ('etu' === $infinity_app['key'] && $infinity_etu_video) : ?>
+                            <video class="app-window-shot property-live-video" muted loop playsinline preload="none" data-lazy-video poster="<?php echo esc_url($infinity_app['art']); ?>">
+                                <source src="<?php echo esc_url($infinity_etu_video); ?>" type="video/mp4">
+                            </video>
+                        <?php elseif ($infinity_app['art']) : ?>
+                            <img class="app-window-shot" src="<?php echo esc_url($infinity_app['art']); ?>" alt="" width="1280" height="800" loading="lazy" decoding="async" onerror="this.closest('.app-window-screen').classList.replace('has-shot','is-panel');this.remove();">
+                        <?php endif; ?>
+                        <?php if ('etu' === $infinity_app['key']) : ?>
+                            <img class="app-window-etu-logo" src="<?php echo esc_url(infinity_etu_type('etu-logo')); ?>" alt="" width="760" height="356" loading="lazy" decoding="async" onerror="this.remove();">
+                        <?php else : ?>
+                            <span class="app-window-panel" aria-hidden="true">
+                                <?php if ($infinity_logo) : ?>
+                                    <img class="app-window-panel-logo" src="<?php echo esc_url($infinity_logo); ?>" alt="" loading="lazy" decoding="async" onerror="this.remove();">
                                 <?php endif; ?>
-                                <?php if ('etu' === $infinity_app['key']) : ?>
-                                    <img class="app-window-etu-logo" src="<?php echo esc_url(infinity_etu_type('etu-logo')); ?>" alt="" width="760" height="356" loading="lazy" decoding="async" onerror="this.remove();">
-                                <?php elseif ($infinity_logo) : ?>
-                                    <img class="property-live-logo" src="<?php echo esc_url($infinity_logo); ?>" alt="" loading="lazy" decoding="async" onerror="this.remove();">
-                                <?php endif; ?>
+                                <span class="app-window-panel-mono"><?php echo esc_html($infinity_app['mono']); ?></span>
+                                <span class="app-window-panel-host"><?php echo esc_html($infinity_host); ?></span>
                             </span>
-                        </span>
+                        <?php endif; ?>
                     </a>
                     <div class="app-window-body">
                         <p class="property-card-kicker"><?php echo esc_html($infinity_app['kicker']); ?></p>
@@ -550,28 +507,11 @@ $infinity_lead_pillar = $infinity_lead_ids ? infinity_post_pillar($infinity_lead
                     </a>
                 <?php endif; ?>
             </header>
-            <div class="fp-grid fp-grid-<?php echo (int) $pillar['count']; ?>">
+            <ul class="fp-topic-grid<?php echo $pillar_query->post_count >= 4 ? ' fp-topic-grid-4' : ''; ?>">
                 <?php while ($pillar_query->have_posts()) : $pillar_query->the_post(); $infinity_shown_ids[] = get_the_ID(); ?>
-                    <article class="fp-card">
-                        <?php if (has_post_thumbnail()) : ?>
-                            <a class="fp-card-media" href="<?php the_permalink(); ?>" aria-hidden="true" tabindex="-1">
-                                <?php the_post_thumbnail('medium_large', array('loading' => 'lazy', 'decoding' => 'async')); ?>
-                            </a>
-                        <?php endif; ?>
-                        <div class="fp-card-body">
-                            <?php $cats = get_the_category(); if ($cats) : ?>
-                                <span class="fp-card-cat"><?php echo esc_html($cats[0]->name); ?></span>
-                            <?php endif; ?>
-                            <h3 class="fp-card-title">
-                                <a href="<?php the_permalink(); ?>"><?php the_title(); ?></a>
-                            </h3>
-                            <time class="fp-card-date" datetime="<?php echo esc_attr(get_the_date('c')); ?>">
-                                <?php echo esc_html(get_the_date()); ?>
-                            </time>
-                        </div>
-                    </article>
+                    <li class="fp-topic-item"><?php infinity_fp_story_card(); ?></li>
                 <?php endwhile; wp_reset_postdata(); ?>
-            </div>
+            </ul>
         </div>
     </section>
     <?php endforeach; ?>
