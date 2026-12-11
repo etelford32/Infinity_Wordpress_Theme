@@ -310,12 +310,12 @@ $infinity_lead_pillar = $infinity_lead_ids ? infinity_post_pillar($infinity_lead
             'url'     => $landscaping_url,
             'kicker'  => __('Design-build', 'infinity'),
             'name'    => __('Telford Landscaping', 'infinity'),
-            'desc'    => __('Estate-scale landscapes in the Sacramento foothills, with a live 3D design studio and a 30-year growth sim to see your yard mature.', 'infinity'),
+            'desc'    => __('Estate landscapes built by hand in the Sacramento foothills: fire-wise, water-smart and native, with a design tool that shows your yard in 2055.', 'infinity'),
             'badge'   => '',
-            'cta'     => __('Design your yard', 'infinity'),
-            'cta_url' => infinity_project_href($landscaping_url, 'home_apps', 'primary'),
-            'alt'     => '',
-            'alt_url' => '',
+            'cta'     => __('Free consultation', 'infinity'),
+            'cta_url' => infinity_project_href(trailingslashit($landscaping_url) . '#contact', 'home_apps', 'primary'),
+            'alt'     => __('Try the design tool', 'infinity'),
+            'alt_url' => infinity_project_href(trailingslashit($landscaping_url) . 'app', 'home_apps', 'design_tool'),
             'mono'    => 'TL',
             'art'     => infinity_property_preview_url('landscaping'),
         ),
@@ -371,7 +371,8 @@ $infinity_lead_pillar = $infinity_lead_ids ? infinity_post_pillar($infinity_lead
                                 <?php echo esc_html($infinity_app['cta']); ?> <span aria-hidden="true">&rarr;</span>
                             </a>
                             <?php if ($infinity_app['alt'] && $infinity_app['alt_url']) : ?>
-                                <a class="app-window-alt" href="<?php echo esc_url($infinity_app['alt_url']); ?>"><?php echo esc_html($infinity_app['alt']); ?></a>
+                                <?php $infinity_alt_ext = wp_parse_url($infinity_app['alt_url'], PHP_URL_HOST) !== wp_parse_url(home_url(), PHP_URL_HOST); ?>
+                                <a class="app-window-alt" href="<?php echo esc_url($infinity_app['alt_url']); ?>"<?php if ($infinity_alt_ext) : ?> target="_blank" rel="noopener"<?php infinity_project_attrs($infinity_app['key'], 'home_apps', 'secondary'); ?><?php endif; ?>><?php echo esc_html($infinity_app['alt']); ?></a>
                             <?php endif; ?>
                         </div>
                     </div>

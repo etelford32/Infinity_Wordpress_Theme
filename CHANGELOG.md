@@ -35,9 +35,12 @@ entries are in release order, newest first.
     The iframes were slow (3–8 s for Parker's Physics), loaded a whole
     site on the homepage, and showed its cookie banner and sign-in prompt
     at thumbnail size. Telford Landscaping's frame came up blank.
-    - Parker's Physics: a bundled 1280x800 homepage screenshot
-      (`assets/img/previews/`).
-    - Telford Landscaping: a branded panel until a screenshot is added.
+    - Bundled 1280x800 homepage screenshots of Parker's Physics and
+      Telford Landscaping (`assets/img/previews/`). If an image is
+      missing or fails, the window shows a branded panel instead.
+    - Telford Landscaping's copy and links follow the site itself: a
+      "Free consultation" button (its `#contact` form) and "Try the
+      design tool" (`/app`).
     - New Customizer fields under Steam Promotion ("... homepage preview")
       override either one: `infinity_property_preview_url()`.
   - **ETU art:** the app window, the game band and the demo card use the

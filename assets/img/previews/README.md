@@ -7,9 +7,11 @@ thumbnail size).
 
 - `parkers-physics-preview.webp`: parkersphysics.com homepage, 1280x800,
   captured December 2026 with the cookie banner dismissed.
+- `telford-landscaping-preview.webp`: telfordlandscaping.com homepage
+  hero, 1280x800, captured December 2026.
 
 To replace one without a code change, upload a 1280x800 (16:10)
 screenshot under Appearance > Customize > Steam Promotion
 ("... homepage preview"). The upload wins over the bundled file.
-Telford Landscaping has no bundled file yet; until one is uploaded its
-window shows a designed panel.
+If a preview image is missing or fails to load, the window falls back
+to a branded panel with the site's logo or monogram.

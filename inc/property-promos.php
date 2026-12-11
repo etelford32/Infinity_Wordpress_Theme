@@ -74,7 +74,8 @@ function infinity_property_preview_url($key) {
         return $custom;
     }
     $bundled = array(
-        'parkers' => '/assets/img/previews/parkers-physics-preview.webp',
+        'parkers'     => '/assets/img/previews/parkers-physics-preview.webp',
+        'landscaping' => '/assets/img/previews/telford-landscaping-preview.webp',
     );
     return isset($bundled[$key]) ? INFINITY_URI . $bundled[$key] : '';
 }
