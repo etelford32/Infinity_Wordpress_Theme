@@ -1664,30 +1664,6 @@
   color: rgba(255, 255, 255, 0.75);
 }
 
-/* ETU window: official art, darkened at the foot, official lettering */
-.app-window-etu .app-window-screen::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, transparent 40%, rgba(5, 8, 18, 0.85));
-  pointer-events: none;
-}
-
-.app-window-etu .app-window-shot {
-  object-position: center;
-}
-
-.app-window-etu-logo {
-  position: absolute;
-  z-index: 2;
-  left: 14px;
-  bottom: 10px;
-  width: 34%;
-  max-width: 150px;
-  height: auto;
-  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.75));
-}
-
 .app-window-body {
   display: flex;
   flex-direction: column;
@@ -1713,50 +1689,173 @@
   margin: 0 0 var(--spacing-md);
 }
 
+/* Buttons: stacked, full width, same height in every window so the
+   three cards line up. Both are "pushable": a solid edge under the face
+   gives depth, hover lifts the face off it, a click presses it flat. */
 .app-window-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--spacing-sm) var(--spacing-md);
+  display: grid;
+  gap: 14px;
   margin-top: auto;
+  padding-bottom: 6px; /* room for the button edge */
+}
+
+.app-window-cta,
+.app-window-alt {
+  --btn-edge: color-mix(in srgb, var(--app-accent) 55%, #000);
+  --btn-lift: 5px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  font-size: var(--font-size-sm);
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  transform: translateY(0);
+  box-shadow: 0 var(--btn-lift) 0 var(--btn-edge), 0 calc(var(--btn-lift) + 6px) 14px rgba(0, 0, 0, 0.35);
+  transition: transform 180ms cubic-bezier(0.3, 0.7, 0.4, 1.5), box-shadow 180ms cubic-bezier(0.3, 0.7, 0.4, 1.5),
+    filter 180ms ease, background-color 180ms ease, border-color 180ms ease;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+/* Glossy top half and a shine that sweeps across on hover */
+.app-window-cta::before,
+.app-window-alt::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 52%);
+  pointer-events: none;
+}
+
+.app-window-cta::after,
+.app-window-alt::after {
+  content: "";
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: -60%;
+  width: 45%;
+  z-index: -1;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  transform: translateX(0) skewX(-18deg);
+  opacity: 0;
+  pointer-events: none;
 }
 
 .app-window-cta {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 9px 16px;
-  border-radius: var(--radius-md);
-  font-size: var(--font-size-sm);
-  font-weight: 700;
-  text-decoration: none;
   color: #fff;
-  background: color-mix(in srgb, var(--app-accent) 85%, #000);
-  transition: transform var(--transition-fast), filter var(--transition-fast);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--app-accent) 88%, #fff),
+    color-mix(in srgb, var(--app-accent) 85%, #000));
 }
 
 .app-window-etu .app-window-cta {
+  --btn-edge: #0e7490;
   color: #04131a;
-  background: linear-gradient(135deg, #5eead4, #22d3ee 55%, #38bdf8);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+  background: linear-gradient(180deg, #7ff3e2, #22d3ee 60%, #38bdf8);
+}
+
+.app-window-alt {
+  --btn-edge: color-mix(in srgb, var(--app-accent) 45%, #05070d);
+  --btn-lift: 4px;
+  color: var(--color-text-primary);
+  background: color-mix(in srgb, var(--app-accent) 12%, var(--color-bg-secondary));
+  border: 1px solid color-mix(in srgb, var(--app-accent) 55%, transparent);
+}
+
+.app-window-alt::before {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0) 55%);
+}
+
+.app-window-cta-arrow {
+  display: inline-block;
+  transition: transform 180ms cubic-bezier(0.3, 0.7, 0.4, 1.5);
+}
+
+/* Hover: lift off the edge, brighten, sweep the shine, wiggle the arrow */
+.app-window-cta:hover,
+.app-window-cta:focus-visible,
+.app-window-alt:hover,
+.app-window-alt:focus-visible {
+  --btn-lift: 8px;
+  transform: translateY(-3px);
+  filter: brightness(1.08) saturate(1.1);
 }
 
 .app-window-cta:hover,
 .app-window-cta:focus-visible {
-  transform: translateY(-1px);
-  filter: brightness(1.08);
+  box-shadow: 0 var(--btn-lift) 0 var(--btn-edge),
+    0 calc(var(--btn-lift) + 10px) 24px color-mix(in srgb, var(--app-accent) 45%, transparent);
 }
 
-.app-window-alt {
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-  color: var(--color-text-secondary);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  text-decoration-color: color-mix(in srgb, var(--app-accent) 55%, transparent);
+.app-window-alt:hover,
+.app-window-alt:focus-visible {
+  --btn-lift: 7px;
+  border-color: var(--app-accent);
+  background: color-mix(in srgb, var(--app-accent) 22%, var(--color-bg-secondary));
 }
 
-.app-window-alt:hover {
-  color: var(--color-text-primary);
+.app-window-cta:hover::after,
+.app-window-cta:focus-visible::after,
+.app-window-alt:hover::after,
+.app-window-alt:focus-visible::after {
+  animation: app-btn-shine 700ms ease-out;
+}
+
+.app-window-cta:hover .app-window-cta-arrow,
+.app-window-cta:focus-visible .app-window-cta-arrow {
+  animation: app-btn-arrow 900ms ease-in-out infinite;
+}
+
+/* Click: press the face down onto its edge */
+.app-window-cta:active,
+.app-window-alt:active {
+  --btn-lift: 1px;
+  transform: translateY(4px) scale(0.985);
+  filter: brightness(0.97);
+  transition-duration: 60ms;
+}
+
+.app-window-cta:focus-visible,
+.app-window-alt:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: 4px;
+}
+
+/* Keep the label colours through the theme's global link-hover colour */
+.app-window-cta:hover,
+.app-window-cta:focus-visible,
+.app-window-cta:active { color: #fff; text-decoration: none; }
+.app-window-etu .app-window-cta:hover,
+.app-window-etu .app-window-cta:focus-visible,
+.app-window-etu .app-window-cta:active { color: #04131a; }
+.app-window-alt:hover,
+.app-window-alt:focus-visible,
+.app-window-alt:active { color: var(--color-text-primary); text-decoration: none; }
+
+@keyframes app-btn-shine {
+  0% { opacity: 0; transform: translateX(0) skewX(-18deg); }
+  15% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(420%) skewX(-18deg); }
+}
+
+@keyframes app-btn-arrow {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(5px); }
 }
 
 [data-mode="light"] .app-window {
@@ -1772,12 +1871,38 @@
 }
 
 [data-mode="light"] .app-window-etu { --app-accent: #0e7490; }
+
+[data-mode="light"] .app-window-cta,
+[data-mode="light"] .app-window-alt {
+  box-shadow: 0 var(--btn-lift) 0 var(--btn-edge), 0 calc(var(--btn-lift) + 6px) 14px rgba(30, 58, 95, 0.18);
+}
+
+[data-mode="light"] .app-window-alt {
+  --btn-edge: color-mix(in srgb, var(--app-accent) 40%, #c9d3e3);
+  background: color-mix(in srgb, var(--app-accent) 7%, #fff);
+}
+
+[data-mode="light"] .app-window-alt:hover,
+[data-mode="light"] .app-window-alt:focus-visible {
+  background: color-mix(in srgb, var(--app-accent) 14%, #fff);
+}
 [data-mode="light"] .app-window-landscaping { --app-accent: #15803d; }
 
 @media (prefers-reduced-motion: reduce) {
   .app-window,
   .app-window-cta,
+  .app-window-alt,
+  .app-window-cta-arrow,
   .app-window-shot { transition: none; }
+  .app-window-cta:hover,
+  .app-window-cta:focus-visible,
+  .app-window-alt:hover,
+  .app-window-alt:focus-visible,
+  .app-window-cta:active,
+  .app-window-alt:active { transform: none; }
+  .app-window-cta::after,
+  .app-window-alt::after,
+  .app-window-cta-arrow { animation: none !important; }
   .app-window:hover .app-window-shot { transform: none; }
   .app-window:hover,
   .app-window:focus-within { transform: none; }

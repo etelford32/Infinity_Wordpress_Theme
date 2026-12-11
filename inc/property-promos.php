@@ -78,6 +78,9 @@ function infinity_property_preview_url($key, $mode = 'light') {
         return $custom;
     }
     $bundled = array(
+        'etu'         => array(
+            'light' => '/assets/img/previews/etu-site-preview.webp',
+        ),
         'parkers'     => array(
             'light' => '/assets/img/previews/parkers-physics-preview.webp',
             'dark'  => '/assets/img/previews/parkers-physics-preview-dark.webp',

@@ -11,7 +11,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Theme version
-define('INFINITY_VERSION', '3.24.0');
+define('INFINITY_VERSION', '3.24.1');
 
 // Theme directory paths
 define('INFINITY_DIR', get_template_directory());
@@ -683,6 +683,7 @@ function infinity_customize_register($wp_customize) {
 
     // Homepage app window screenshots (16:10, e.g. 1280x800)
     $preview_fields = array(
+        'infinity_etu_preview'         => __('Explore the Universe 2175 homepage preview', 'infinity'),
         'infinity_parkers_preview'     => __('Parker\'s Physics homepage preview', 'infinity'),
         'infinity_landscaping_preview' => __('Telford Landscaping homepage preview', 'infinity'),
     );
@@ -713,7 +714,7 @@ function infinity_customize_register($wp_customize) {
 
     $wp_customize->add_control(new WP_Customize_Image_Control($wp_customize, 'infinity_etu_band_art', array(
         'label'       => esc_html__('Official ETU 2175 key art', 'infinity'),
-        'description' => esc_html__('Shown in the homepage demo card, app window and game band. Leave empty to use the bundled MEGABOT art.', 'infinity'),
+        'description' => esc_html__('Shown in the homepage demo card and game band. Leave empty to use the bundled MEGABOT art.', 'infinity'),
         'section'     => 'infinity_steam_settings',
     )));
 
