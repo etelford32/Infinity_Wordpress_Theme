@@ -72,6 +72,16 @@ React frontend for running physics simulations.
   time zone and language, and 404s with the pages linking to them. A
   "What stands out" list turns the period-on-period changes into plain
   sentences. **Analytics → Audience & Journeys** (`inc/analytics-audience.php`)
+- 🩺 **Search & SEO** — a health check that flags what holds search
+  traffic back, each item with a button straight to the fix: metadata
+  switched off, search engines discouraged, no homepage description or
+  share image, posts without a written description, images without alt
+  text, titles too long for results, thin pages, and thin or near-duplicate
+  categories, all ordered by traffic. With Site Kit's Search Console
+  connection it adds opportunities: pages with a low click rate for their
+  position, queries just off page one, pages losing clicks, and searches
+  you appear for without a page to match (plus on-site searches that found
+  nothing). **Analytics → Search & SEO** (`inc/analytics-seo.php`)
 - 🧭 **Navigation options** — sticky header, breadcrumbs, back-to-top button
   (all toggleable in the Customizer)
 - 🔎 **Quick search** — `/`, Ctrl/⌘+K or the header button opens
@@ -246,6 +256,7 @@ Infinity_Wordpress_Theme/
 ├── inc/
 │   ├── analytics-rum.php      # Site & Speed dashboard + RUM ingest
 │   ├── analytics-audience.php # Audience & Journeys dashboard + insights
+│   ├── analytics-seo.php      # Search & SEO: health scan + Search Console opportunities
 │   ├── quick-search.php       # Search dialog + /search endpoint
 │   ├── reading-tools.php      # TOC, heading anchors, progress bar
 │   ├── speculative-loading.php  # Prerender rules for hovered links

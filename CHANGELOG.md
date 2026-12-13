@@ -3,6 +3,31 @@
 Versions map to the `Version:` header in `style.css`. Dates are omitted;
 entries are in release order, newest first.
 
+## 3.26.0
+
+- **Search & SEO page:** a new page under Analytics
+  (`inc/analytics-seo.php`) with two parts. The health check flags
+  site-wide problems (metadata provider off with no SEO plugin, search
+  engines discouraged, plain permalinks, no homepage description or
+  default share image) and scans every post and page for a missing written
+  description, images without alt text (in the content and the featured
+  image), titles over 60 characters with the site name, no share image,
+  and under 300 words, plus categories with two posts or fewer and
+  categories that look like the same one misspelled. Every item links
+  straight to its fix (the Customizer control, the editor, or the
+  category screen), and lists are ordered by the last 30 days of visits.
+  The scan is cached for an hour.
+- **Search Console opportunities:** with Site Kit's Search Console module
+  connected, the same page reads the last 28 days (against the 28 before)
+  through Site Kit's own REST datapoint, with no extra Google credentials,
+  and lists pages whose click rate is well below what their position
+  usually earns, queries ranking 8–20 that one push would bring onto page
+  one, pages losing clicks, and searches the site appears for at position
+  20+ alongside on-site searches that found nothing. Cached for six hours;
+  without Site Kit the page explains how to connect it.
+- **Tests:** `tools/analytics-seo-test.php` runs in the analytics CI
+  workflow.
+
 ## 3.25.0
 
 - **Audience & Journeys analytics:** a new page under Analytics answers
