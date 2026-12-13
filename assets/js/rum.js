@@ -1,6 +1,6 @@
 /**
  * RUM collector — pageviews, Core Web Vitals, scroll depth, engaged
- * time, outbound clicks, subscribe funnel. Anonymous and cookieless:
+ * time, outbound clicks, project blocks seen, subscribe funnel. Anonymous and cookieless:
  * the session id lives in sessionStorage and dies with the tab.
  *
  * Beacons JSON to /wp-json/infinity/v1/rum. Keys are terse to keep
@@ -37,10 +37,28 @@
     } catch (e) { /* storage blocked — events still count, sessions won't */ }
 
     var device = window.innerWidth < 768 ? 'mobile' : window.innerWidth < 1024 ? 'tablet' : 'desktop';
+    var cfg = window.infinityRum;
+    var ctype = cfg.ctype || '', section = cfg.section || '';
+
+    // New or returning: decided on the session's first view and kept for
+    // the rest of it, so a first visit doesn't turn "returning" on page 2.
+    var visitor = '';
+    try {
+      visitor = sessionStorage.getItem('infRumVt') || '';
+      if (!visitor) {
+        visitor = localStorage.getItem('infRumSeen') ? 'ret' : 'new';
+        localStorage.setItem('infRumSeen', '1');
+        sessionStorage.setItem('infRumVt', visitor);
+      }
+    } catch (e) { /* storage blocked */ }
 
     function send(data) {
       data.s = session;
       data.p = location.pathname;
+      if (data.e === 'view' || data.e === 'exit') {
+        data.c = ctype;
+        data.sec = section;
+      }
       var body = JSON.stringify(data);
       if (navigator.sendBeacon) {
         navigator.sendBeacon(endpoint, body);
@@ -129,6 +147,8 @@
       if (!el) return;
       var label = el.getAttribute('data-rum');
       if (!label && el.host && el.host !== location.host) label = el.host;
+      // A Steam link is a wishlist click whatever its label says
+      if (label && el.host === 'store.steampowered.com' && label.indexOf('steam') < 0) label += ':steam';
       if (label) send({ e: 'click', d: device, t: label });
     }, { capture: true, passive: true });
 
@@ -147,9 +167,48 @@
       }, { threshold: 0.4 }).observe(band);
     }
 
+    // Project funnel: a project block (ETU, Parker's Physics...) came
+    // into view. Once per project per page, like ga-events.js.
+    var blocks = document.querySelectorAll('[data-project-block]');
+    if (blocks.length && 'IntersectionObserver' in window) {
+      var seenProject = {};
+      var pio = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          var key = entry.target.getAttribute('data-project-block');
+          pio.unobserve(entry.target);
+          if (!key || seenProject[key]) return;
+          seenProject[key] = true;
+          send({ e: 'seen', d: device, t: 'project:' + key });
+        });
+      }, { rootMargin: '0px 0px -40% 0px' });
+      Array.prototype.forEach.call(blocks, function (el) { pio.observe(el); });
+    }
+
     document.addEventListener('infinity:subscribe', function (e) {
       send({ e: 'subscribe', d: device, t: (e.detail && e.detail.source) || 'subscribe-form' });
     });
+
+    /* ---- Site search ------------------------------------------------- */
+
+    // A query is sent once it is settled on (quick-search.js fires
+    // infinity:search) or when the results page loads. The same query
+    // within a minute — quick search submitted through to the results
+    // page — counts once.
+    function searched(q, n, where) {
+      q = String(q || '').replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 60);
+      if (q.length < 2 || q.indexOf('@') > -1) return;
+      try {
+        var last = JSON.parse(sessionStorage.getItem('infRumQ') || 'null');
+        if (last && last.q === q && Date.now() - last.at < 60000) return;
+        sessionStorage.setItem('infRumQ', JSON.stringify({ q: q, at: Date.now() }));
+      } catch (e) { /* no dedupe without storage */ }
+      send({ e: 'search', d: device, t: q, n: typeof n === 'number' ? n : null, c: where });
+    }
+    document.addEventListener('infinity:search', function (e) {
+      if (e.detail) searched(e.detail.q, e.detail.n, 'quick');
+    });
+    if (cfg.search) searched(cfg.search.q, cfg.search.n, 'page');
 
     /* ---- Homepage hero ----------------------------------------------- */
 
@@ -176,7 +235,19 @@
 
     // Pageview straight away (TTFB rides along). Prerendered views are
     // tagged so the dashboard can show how often prerendering hit.
-    send({ e: 'view', d: device, r: document.referrer || '', ttfb: ttfb, t: prerendered ? 'prerender' : '' });
+    var params = new URLSearchParams(location.search);
+    var utm = {
+      s: params.get('utm_source') || params.get('ref') || '',
+      m: params.get('utm_medium') || '',
+      c: params.get('utm_campaign') || ''
+    };
+    var tz = '';
+    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* old browser */ }
+    send({
+      e: 'view', d: device, r: document.referrer || '', ttfb: ttfb, t: prerendered ? 'prerender' : '',
+      u: (utm.s || utm.m || utm.c) ? utm : undefined,
+      vt: visitor, tz: tz, l: (navigator.language || '').slice(0, 8)
+    });
 
     // Exit beacon once, on first hide/leave — carries the vitals that
     // only settle at end of page life

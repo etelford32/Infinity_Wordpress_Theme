@@ -204,8 +204,10 @@
 
   function search(query) {
     lastQuery = query;
+    clearTimeout(settleTimer);
     if (cache[query]) {
       render(query, cache[query]);
+      settleTimer = setTimeout(function () { if (query === lastQuery) settle(query); }, 1500);
       return;
     }
     if (inflight) inflight.abort();
@@ -229,7 +231,11 @@
           empty.textContent = t.error || '';
         }
       })
-      .then(function () { dialog.classList.remove('is-loading'); });
+      .then(function () {
+        dialog.classList.remove('is-loading');
+        clearTimeout(settleTimer);
+        settleTimer = setTimeout(function () { if (query === lastQuery) settle(query); }, 1500);
+      });
   }
 
   input.addEventListener('input', function () {
@@ -252,6 +258,17 @@
     }
   }
 
+  // First-party analytics (rum.js): a query counts once the visitor has
+  // stopped typing on it with results showing, or picks a result. Each
+  // keystroke is not a search.
+  var settleTimer, settled = '';
+  function settle(query) {
+    if (!query || query === settled || !cache[query]) return;
+    settled = query;
+    var n = (cache[query].results || []).length;
+    document.dispatchEvent(new CustomEvent('infinity:search', { detail: { q: query, n: n } }));
+  }
+
   input.addEventListener('keydown', function (e) {
     // In a search field with text, Escape would only clear the text;
     // here it should close, as it does everywhere else in the dialog
@@ -270,7 +287,10 @@
     }
   });
 
-  list.addEventListener('click', function () { track(input.value.trim()); });
+  list.addEventListener('click', function () {
+    track(input.value.trim());
+    settle(input.value.trim());
+  });
 
   form.addEventListener('submit', function (e) {
     if (!input.value.trim()) {

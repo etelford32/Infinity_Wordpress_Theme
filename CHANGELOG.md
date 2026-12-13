@@ -3,6 +3,127 @@
 Versions map to the `Version:` header in `style.css`. Dates are omitted;
 entries are in release order, newest first.
 
+## 3.28.0
+
+- **Daily trend at the top of Analytics:** the overview now opens with a
+  daily trend chart. With a Google service account key configured it
+  shows all four sites — elliottelford.com, Parker's Physics, Explore the
+  Universe 2175 and Telford Landscaping — one line each, switchable
+  between sessions, users, pageviews and key events, with a hover listing
+  every site's numbers and the total for the day. Under it, a card per
+  site: sessions with change and sparkline, users, engaged rate, that
+  site's key events (signups, Steam wishlists, leads, contact clicks...)
+  and sessions that arrived from elliottelford.com. Without a key the
+  chart shows this site's own visits and explains how to connect the
+  others. The rest of the page becomes "elliottelford.com in detail".
+- **All sites on the Dashboard widget:** the "Traffic & funnel" widget
+  lists each site's 7-day sessions with a sparkline and change.
+- **GA4 from WordPress** (`inc/analytics-network.php`): signs in as the
+  same service account the emailed rollups use (Viewer on all four
+  properties) and calls the GA4 Data API directly. The key is read only
+  from wp-config.php (`INFINITY_GA_SERVICE_ACCOUNT`, raw JSON or base64,
+  or `INFINITY_GA_SERVICE_ACCOUNT_FILE`) or the `GA_SERVICE_ACCOUNT_KEY`
+  environment variable; it is never stored or shown, the token stays in
+  memory, and errors keep only the HTTP status. Reports are cached for an
+  hour and kept warm by an hourly WP-Cron job; a property the account
+  cannot read fails alone with a clear message.
+- **Tests:** `tools/analytics-network-test.php` (20 checks) signs a JWT
+  with a throwaway key, runs the report against a stand-in for Google,
+  covers a denied property and a rejected key, checks no secret reaches
+  the page, and checks the PHP site list matches `tools/ga4-sites.json`.
+
+## 3.27.0
+
+- **Analytics overview:** the top-level Analytics page is rebuilt around
+  traffic and conversion (`inc/analytics-overview.php`). Headline tiles
+  for visits, pageviews, engaged, went deep, converted, project
+  click-throughs and newsletter signups, each with a daily sparkline and
+  the change against the period before; a daily traffic chart with the
+  previous period dashed behind it; a four-step funnel (arrived → engaged
+  → went deep → converted) showing the share that continues and drops at
+  each step, with a tick where each step was last period; the same funnel
+  per channel; a project funnel (block seen → clicked through) for
+  Explore the Universe 2175, Parker's Physics and Telford Landscaping,
+  with Steam wishlist clicks and the placements that send the clicks; a
+  newsletter funnel (form seen → signed up) with list size and signups by
+  form; and landing pages ranked by conversion. The older simulation and
+  membership numbers move to a "Members & simulations" panel that only
+  appears when there is something in it. Charts are plain SVG and CSS:
+  Chart.js is no longer loaded from a CDN. 7/14/30/45-day periods.
+- **Dashboard widget:** "Traffic & funnel, last 7 days" sits first on
+  the WordPress Dashboard for administrators: visits with a sparkline and
+  change, the funnel as bars, the channel mix, and a link to Analytics.
+- **Funnel tracking:** rum.js now records when a project block comes into
+  view (`seen` with `project:<key>`, once per project per page) and marks
+  clicks to Steam with `:steam`. Audience aggregation adds per-session
+  funnel flags (read, project clicked, wishlisted, subscribed, blocks
+  seen) and reports funnel totals by channel and day, project and
+  placement counts, newsletter seen/signed-up and landing-page
+  conversions. The cached report is versioned so old copies are ignored.
+- **Tests:** the analytics suite covers click classification, every
+  funnel count, and renders the overview and the widget, with data and
+  with none (66 checks).
+
+## 3.26.0
+
+- **Search & SEO page:** a new page under Analytics
+  (`inc/analytics-seo.php`) with two parts. The health check flags
+  site-wide problems (metadata provider off with no SEO plugin, search
+  engines discouraged, plain permalinks, no homepage description or
+  default share image) and scans every post and page for a missing written
+  description, images without alt text (in the content and the featured
+  image), titles over 60 characters with the site name, no share image,
+  and under 300 words, plus categories with two posts or fewer and
+  categories that look like the same one misspelled. Every item links
+  straight to its fix (the Customizer control, the editor, or the
+  category screen), and lists are ordered by the last 30 days of visits.
+  The scan is cached for an hour.
+- **Search Console opportunities:** with Site Kit's Search Console module
+  connected, the same page reads the last 28 days (against the 28 before)
+  through Site Kit's own REST datapoint, with no extra Google credentials,
+  and lists pages whose click rate is well below what their position
+  usually earns, queries ranking 8–20 that one push would bring onto page
+  one, pages losing clicks, and searches the site appears for at position
+  20+ alongside on-site searches that found nothing. Cached for six hours;
+  without Site Kit the page explains how to connect it.
+- **Tests:** `tools/analytics-seo-test.php` runs in the analytics CI
+  workflow.
+
+## 3.25.0
+
+- **Audience & Journeys analytics:** a new page under Analytics answers
+  where visitors come from, where they land, what they look for and read,
+  and where they leave, from the existing anonymous RUM events
+  (`inc/analytics-audience.php`). It opens with "What stands out": plain
+  sentences about what changed against the previous period, such as a new
+  source sending traffic, a landing page that loses visitors, a search
+  that finds nothing, a mobile engagement gap, or a broken link that
+  people keep hitting. Below that are channels and sources with
+  period-on-period change, UTM campaigns, a daily chart of visits by
+  channel, landing pages (bounce, onward rate, active time, most common
+  next page), common three-page journeys, session depth, site-search terms
+  with zero-result gaps, sections and pages by read-through (75% scrolled
+  and 30+ seconds), a weekday × hour heatmap, devices, new vs returning,
+  time zone and language, and 404s with their referrers. Visits are
+  sessions; an engaged visit saw 2+ pages, spent 10+ active seconds, or
+  took an action. The report is cached for ten minutes and streams events,
+  so memory holds only a few hours of sessions at a time.
+- **Richer RUM beacons:** a view now carries its channel (classified at
+  ingest: search, social, AI assistants, email, paid, your sites and
+  Steam, other sites, direct, or internal), UTM source, medium and
+  campaign, new or returning (a yes/no localStorage flag, not an
+  identifier), the browser's time zone and language, and the page type and
+  section. Views and exits are tagged with page type and section. Site
+  searches are recorded as `search` events with their result count, from
+  quick search once a query is settled on (1.5s idle, or a result picked)
+  and from the results page; email and phone-like terms are dropped.
+  404s are recorded. The events table moves to schema v3 (new columns
+  only; existing rows are kept, and their channel is inferred from the
+  referrer).
+- **Tests:** `tools/analytics-audience-test.php` exercises the table
+  upgrade, channel rules, ingest cleaning, aggregation and the admin page
+  against a real WordPress (`.github/workflows/analytics-tests.yml`).
+
 ## 3.24.1
 
 - **ETU app window shows the game's site:** the Explore the Universe 2175

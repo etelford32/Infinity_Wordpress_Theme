@@ -63,6 +63,38 @@ React frontend for running physics simulations.
   device split, outbound clicks, and a subscribe funnel — all first-party,
   no external service, with a dashboard under **Analytics → Site & Speed**
   and 90-day retention (`inc/analytics-rum.php`, `assets/js/rum.js`)
+- 🔎 **Audience & Journeys analytics** — the how and why behind the
+  pageviews, from the same anonymous events: channels (search, social, AI
+  assistants, email, your own sites...), sources and UTM campaigns,
+  landing pages with bounce and next page, common journeys, site-search
+  terms (zero-result searches flagged as content gaps), read-through by
+  section and article, weekday × hour heatmap, new vs returning, device,
+  time zone and language, and 404s with the pages linking to them. A
+  "What stands out" list turns the period-on-period changes into plain
+  sentences. **Analytics → Audience & Journeys** (`inc/analytics-audience.php`)
+- 📈 **Analytics overview & funnel** — the top-level Analytics page
+  shows traffic and conversion at a glance: headline tiles with
+  sparklines and period-on-period change, a daily traffic chart against
+  the previous period, the visitor funnel (arrived → engaged → went deep
+  → converted) overall and per channel, project funnels (block seen →
+  clicked through, Steam wishlists, placements), the newsletter funnel,
+  and landing pages ranked by conversion. A "Traffic & funnel" widget puts
+  the last 7 days on the WordPress Dashboard. (`inc/analytics-overview.php`)
+- 🌐 **All your sites in one trend** — with the GA4 rollups' service
+  account key in wp-config.php (`define('INFINITY_GA_SERVICE_ACCOUNT', '…')`),
+  the Analytics overview and Dashboard widget add daily GA4 numbers for
+  Parker's Physics, Explore the Universe 2175 and Telford Landscaping
+  beside elliottelford.com (`inc/analytics-network.php`)
+- 🩺 **Search & SEO** — a health check that flags what holds search
+  traffic back, each item with a button straight to the fix: metadata
+  switched off, search engines discouraged, no homepage description or
+  share image, posts without a written description, images without alt
+  text, titles too long for results, thin pages, and thin or near-duplicate
+  categories, all ordered by traffic. With Site Kit's Search Console
+  connection it adds opportunities: pages with a low click rate for their
+  position, queries just off page one, pages losing clicks, and searches
+  you appear for without a page to match (plus on-site searches that found
+  nothing). **Analytics → Search & SEO** (`inc/analytics-seo.php`)
 - 🧭 **Navigation options** — sticky header, breadcrumbs, back-to-top button
   (all toggleable in the Customizer)
 - 🔎 **Quick search** — `/`, Ctrl/⌘+K or the header button opens
@@ -236,6 +268,10 @@ Infinity_Wordpress_Theme/
 ├── template-app.php           # Full-screen React app template
 ├── inc/
 │   ├── analytics-rum.php      # Site & Speed dashboard + RUM ingest
+│   ├── analytics-audience.php # Audience & Journeys dashboard + insights
+│   ├── analytics-seo.php      # Search & SEO: health scan + Search Console opportunities
+│   ├── analytics-overview.php # Analytics overview (traffic + funnels) + Dashboard widget
+│   ├── analytics-network.php  # GA4 for all four sites (trend, site cards)
 │   ├── quick-search.php       # Search dialog + /search endpoint
 │   ├── reading-tools.php      # TOC, heading anchors, progress bar
 │   ├── speculative-loading.php  # Prerender rules for hovered links

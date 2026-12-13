@@ -1,0 +1,84 @@
+name: First-party analytics integration
+
+on:
+  pull_request:
+    paths:
+      - 'inc/analytics-*.php'
+      - 'assets/js/rum.js'
+      - 'assets/js/quick-search.js'
+      - 'tools/analytics-audience-test.php'
+      - 'tools/analytics-seo-test.php'
+      - 'tools/analytics-network-test.php'
+      - 'tools/ga4-sites.json'
+      - '.github/workflows/analytics-tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wordpress:
+    name: WordPress ${{ matrix.wordpress }} / PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - php: '8.0'
+            wordpress: '6.0'
+          - php: '8.3'
+            wordpress: 'latest'
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: infinity-test-only
+          MYSQL_DATABASE: infinity_analytics_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -pinfinity-test-only"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=6
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mysqli, mbstring, dom, gd
+          coverage: none
+      - name: Install and verify the official WP-CLI phar
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 15 --max-time 60 \
+            https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar \
+            --output "$RUNNER_TEMP/wp-cli.phar"
+          php "$RUNNER_TEMP/wp-cli.phar" --info
+      - name: Lint theme PHP and editor JavaScript
+        run: |
+          set -euo pipefail
+          while IFS= read -r -d '' file; do php -l "$file"; done < <(find . -name '*.php' -not -path './frontend/*' -not -path './.git/*' -print0)
+          node --check assets/js/rum.js
+          node --check assets/js/quick-search.js
+      - name: Install a disposable WordPress site
+        env:
+          WP_VERSION: ${{ matrix.wordpress }}
+        run: |
+          set -euo pipefail
+          php "$RUNNER_TEMP/wp-cli.phar" core download --path="$RUNNER_TEMP/infinity-wordpress" --version="$WP_VERSION"
+          php "$RUNNER_TEMP/wp-cli.phar" config create --path="$RUNNER_TEMP/infinity-wordpress" --dbname=infinity_analytics_test --dbuser=root --dbpass=infinity-test-only --dbhost=127.0.0.1:3306
+          php "$RUNNER_TEMP/wp-cli.phar" core install --path="$RUNNER_TEMP/infinity-wordpress" --url=http://infinity.test --title="Infinity test site" --admin_user=fixture-admin --admin_password=fixture-only --admin_email=fixture@example.test --skip-email
+          ln -s "$GITHUB_WORKSPACE" "$RUNNER_TEMP/infinity-wordpress/wp-content/themes/infinity"
+          php "$RUNNER_TEMP/wp-cli.phar" theme activate infinity --path="$RUNNER_TEMP/infinity-wordpress"
+          php "$RUNNER_TEMP/wp-cli.phar" rewrite structure '/%postname%/' --path="$RUNNER_TEMP/infinity-wordpress"
+      - name: Exercise ingest, aggregation and the Audience & Journeys page
+        run: |
+          INFINITY_ANALYTICS_TESTING=1 WP_TEST_ROOT="$RUNNER_TEMP/infinity-wordpress" php tools/analytics-audience-test.php
+      - name: Exercise the Search & SEO page (SEO health scan and Search Console opportunities)
+        run: |
+          INFINITY_ANALYTICS_TESTING=1 WP_TEST_ROOT="$RUNNER_TEMP/infinity-wordpress" php tools/analytics-seo-test.php
+      - name: Exercise the all-sites view (GA4 sign-in, report, rendering) against a stand-in for Google
+        run: |
+          INFINITY_ANALYTICS_TESTING=1 WP_TEST_ROOT="$RUNNER_TEMP/infinity-wordpress" php tools/analytics-network-test.php
