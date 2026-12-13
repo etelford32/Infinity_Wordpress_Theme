@@ -63,6 +63,15 @@ React frontend for running physics simulations.
   device split, outbound clicks, and a subscribe funnel — all first-party,
   no external service, with a dashboard under **Analytics → Site & Speed**
   and 90-day retention (`inc/analytics-rum.php`, `assets/js/rum.js`)
+- 🔎 **Audience & Journeys analytics** — the how and why behind the
+  pageviews, from the same anonymous events: channels (search, social, AI
+  assistants, email, your own sites...), sources and UTM campaigns,
+  landing pages with bounce and next page, common journeys, site-search
+  terms (zero-result searches flagged as content gaps), read-through by
+  section and article, weekday × hour heatmap, new vs returning, device,
+  time zone and language, and 404s with the pages linking to them. A
+  "What stands out" list turns the period-on-period changes into plain
+  sentences. **Analytics → Audience & Journeys** (`inc/analytics-audience.php`)
 - 🧭 **Navigation options** — sticky header, breadcrumbs, back-to-top button
   (all toggleable in the Customizer)
 - 🔎 **Quick search** — `/`, Ctrl/⌘+K or the header button opens
@@ -236,6 +245,7 @@ Infinity_Wordpress_Theme/
 ├── template-app.php           # Full-screen React app template
 ├── inc/
 │   ├── analytics-rum.php      # Site & Speed dashboard + RUM ingest
+│   ├── analytics-audience.php # Audience & Journeys dashboard + insights
 │   ├── quick-search.php       # Search dialog + /search endpoint
 │   ├── reading-tools.php      # TOC, heading anchors, progress bar
 │   ├── speculative-loading.php  # Prerender rules for hovered links

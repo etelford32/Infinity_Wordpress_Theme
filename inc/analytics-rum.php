@@ -18,6 +18,23 @@
  *   hero      — a homepage hero interaction; target is the action
  *               (see infinity_rum_hero_actions()) and variant is the
  *               session's hero experiment arm (fx, calm or static)
+ *   search    — a site search the visitor settled on; target is the
+ *               normalised query, val the number of results, ctype
+ *               where it was typed (quick or page)
+ *
+ * Views also carry where the visit came from and what the page is, for
+ * Analytics → Audience & Journeys (inc/analytics-audience.php):
+ *
+ *   channel   — search, social, ai, email, paid, own, referral, direct,
+ *               or internal for a view reached from another page here
+ *   utm_*     — the landing URL's utm_source / utm_medium / utm_campaign
+ *   visitor   — new or ret: whether this browser has visited before
+ *               (a yes/no flag in localStorage, never an identifier)
+ *   tz, lang  — the browser's time zone and language: coarse location
+ *               without an IP address
+ *   ctype     — page type: home, article, page, projects, archive,
+ *               search, 404, or a custom post type
+ *   section   — the article's category, the page's top-level slug...
  *
  * @package Infinity
  * @since 3.1.0
@@ -27,7 +44,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('INFINITY_RUM_DB_VERSION', '2');
+define('INFINITY_RUM_DB_VERSION', '3');
 define('INFINITY_RUM_RETENTION_DAYS', 90);
 
 function infinity_rum_table() {
@@ -85,6 +102,16 @@ function infinity_rum_create_table() {
         scroll_pct TINYINT UNSIGNED NULL,
         engaged SMALLINT UNSIGNED NULL,
         variant VARCHAR(8) NOT NULL DEFAULT '',
+        channel VARCHAR(10) NOT NULL DEFAULT '',
+        utm_src VARCHAR(40) NOT NULL DEFAULT '',
+        utm_med VARCHAR(20) NOT NULL DEFAULT '',
+        utm_camp VARCHAR(60) NOT NULL DEFAULT '',
+        visitor VARCHAR(4) NOT NULL DEFAULT '',
+        tz VARCHAR(40) NOT NULL DEFAULT '',
+        lang VARCHAR(8) NOT NULL DEFAULT '',
+        ctype VARCHAR(12) NOT NULL DEFAULT '',
+        section VARCHAR(40) NOT NULL DEFAULT '',
+        val INT NULL,
         PRIMARY KEY  (id),
         KEY ts (ts),
         KEY event (event, ts),
@@ -139,9 +166,140 @@ function infinity_rum_enqueue() {
         wp_get_theme()->get('Version'),
         array('in_footer' => true, 'strategy' => 'defer')
     );
-    wp_localize_script('infinity-rum', 'infinityRum', array(
+    $context = infinity_rum_page_context();
+    $data    = array(
         'endpoint' => esc_url_raw(rest_url('infinity/v1/rum')),
-    ));
+        'ctype'    => $context[0],
+        'section'  => $context[1],
+    );
+    if (is_search()) {
+        global $wp_query;
+        $data['search'] = array(
+            'q' => get_search_query(false),
+            'n' => (int) $wp_query->found_posts,
+        );
+    }
+    wp_localize_script('infinity-rum', 'infinityRum', $data);
+}
+
+/**
+ * What kind of page this is and which part of the site it belongs to,
+ * as array(type, section). Types stay short (12 chars) and sections are
+ * slugs, so the dashboard can group "all of the Parker's Physics pages"
+ * or "every article in Cosmology" without a lookup.
+ *
+ * @return string[]
+ */
+function infinity_rum_page_context() {
+    if (is_404()) {
+        return array('404', '404');
+    }
+    if (is_search()) {
+        return array('search', 'search');
+    }
+    if (is_front_page()) {
+        return array('home', 'home');
+    }
+    if (function_exists('infinity_is_projects_page') && infinity_is_projects_page()) {
+        return array('projects', 'projects');
+    }
+    if (is_singular('post')) {
+        $cats = get_the_category();
+        return array('article', $cats ? $cats[0]->slug : 'uncategorized');
+    }
+    if (is_page()) {
+        $post = get_queried_object();
+        $top  = $post instanceof WP_Post ? $post : null;
+        while ($top && $top->post_parent) {
+            $top = get_post($top->post_parent);
+        }
+        return array('page', $top ? $top->post_name : 'page');
+    }
+    if (is_singular()) {
+        $type = (string) get_post_type();
+        return array(substr($type, 0, 12), $type);
+    }
+    if (is_category() || is_tag() || is_tax()) {
+        $term = get_queried_object();
+        $kind = is_category() ? '' : (is_tag() ? 'tag:' : 'tax:');
+        return array('archive', $term instanceof WP_Term ? $kind . $term->slug : 'archive');
+    }
+    if (is_home()) {
+        return array('archive', 'blog');
+    }
+    if (is_post_type_archive()) {
+        return array('archive', (string) get_query_var('post_type'));
+    }
+    if (is_archive()) {
+        return array('archive', is_author() ? 'author' : 'date');
+    }
+    return array('other', 'other');
+}
+
+/**
+ * Which channel a visit came in on, from the referring host and the
+ * landing URL's UTM tags. Order matters: gemini.google.com is an AI
+ * assistant before it is Google, and a tagged newsletter link is email
+ * whatever webmail it was opened in.
+ *
+ * @param string $host Referrer host ('' when none).
+ * @param string $src  utm_source.
+ * @param string $med  utm_medium.
+ * @return string direct, search, social, ai, email, paid, own or referral.
+ */
+function infinity_rum_channel($host, $src = '', $med = '') {
+    $host = strtolower(preg_replace('/^www\./', '', (string) $host));
+    $src  = strtolower((string) $src);
+    $med  = strtolower((string) $med);
+    $any  = $host . ' ' . $src;
+
+    if (preg_match('/(^|[\s.])(chatgpt\.com|chat\.openai\.com|openai\.com|perplexity\.ai|claude\.ai|gemini\.google\.com|bard\.google\.com|copilot\.microsoft\.com|you\.com|phind\.com|poe\.com|meta\.ai|chat\.deepseek\.com|grok\.com|chat\.mistral\.ai)\b/', $any)
+        || in_array($src, array('chatgpt', 'perplexity', 'claude', 'gemini', 'copilot'), true)) {
+        return 'ai';
+    }
+    if (in_array($med, array('email', 'e-mail', 'newsletter'), true)
+        || preg_match('/(^|\.)(mail\.google\.com|outlook\.live\.com|outlook\.office\.com|mail\.yahoo\.com|mail\.proton\.me)$/', $host)) {
+        return 'email';
+    }
+    if (in_array($med, array('cpc', 'ppc', 'paid', 'paidsocial', 'paid_social', 'display', 'cpm'), true)) {
+        return 'paid';
+    }
+    if ($host) {
+        $own = function_exists('infinity_ga_project_hosts') ? array_keys(infinity_ga_project_hosts()) : array();
+        $own[] = 'store.steampowered.com';
+        $own[] = 'steamcommunity.com';
+        foreach ($own as $o) {
+            if ($host === $o || substr($host, -strlen('.' . $o)) === '.' . $o) {
+                return 'own';
+            }
+        }
+    }
+    if ('organic' === $med
+        || preg_match('/(^|\.)google\.[a-z.]+$|googlequicksearchbox|(^|\.)(bing\.com|duckduckgo\.com|search\.yahoo\.com|yahoo\.com|ecosia\.org|baidu\.com|yandex\.[a-z.]+|search\.brave\.com|startpage\.com|qwant\.com|kagi\.com|naver\.com|sogou\.com|seznam\.cz|search\.aol\.com)$/', $host)) {
+        return 'search';
+    }
+    if (in_array($med, array('social', 'social-media', 'sm'), true)
+        || preg_match('/(^|\.)(facebook\.com|fb\.com|instagram\.com|t\.co|twitter\.com|x\.com|linkedin\.com|lnkd\.in|reddit\.com|youtube\.com|youtu\.be|tiktok\.com|pinterest\.[a-z.]+|bsky\.app|threads\.net|threads\.com|news\.ycombinator\.com|discord\.com|tumblr\.com|quora\.com|mastodon\.[a-z.]+|mstdn\.[a-z.]+|lemmy\.[a-z.]+|twitch\.tv)$/', $host)
+        || preg_match('/^(facebook|instagram|twitter|x|linkedin|reddit|youtube|tiktok|bluesky|threads|mastodon|discord|hn)$/', $src)) {
+        return 'social';
+    }
+    if ($host || $src) {
+        return 'referral';
+    }
+    return 'direct';
+}
+
+/**
+ * A search term as it is stored: lower case, single-spaced, at most 60
+ * characters, and dropped entirely when it looks like an email address
+ * or a phone or card number someone pasted into the box.
+ */
+function infinity_rum_clean_query($q) {
+    $q = strtolower(trim(preg_replace('/\s+/u', ' ', wp_strip_all_tags((string) $q))));
+    if ('' === $q || strpos($q, '@') !== false || preg_match('/\d[\d\s().-]{5,}\d/', $q)) {
+        return '';
+    }
+    return function_exists('mb_substr') ? mb_substr($q, 0, 60) : substr($q, 0, 60);
 }
 add_action('wp_enqueue_scripts', 'infinity_rum_enqueue');
 
@@ -182,7 +340,7 @@ function infinity_rum_ingest(WP_REST_Request $request) {
     }
 
     $event = isset($data['e']) ? (string) $data['e'] : '';
-    if (!in_array($event, array('view', 'exit', 'click', 'seen', 'subscribe', 'hero'), true)) {
+    if (!in_array($event, array('view', 'exit', 'click', 'seen', 'subscribe', 'hero', 'search'), true)) {
         return new WP_REST_Response(null, 400);
     }
 
@@ -209,9 +367,45 @@ function infinity_rum_ingest(WP_REST_Request $request) {
     $path = $path ? substr($path, 0, 191) : '/';
 
     $ref = isset($data['r']) ? (string) $data['r'] : '';
-    $ref = $ref ? (string) wp_parse_url($ref, PHP_URL_HOST) : '';
-    if ($ref === wp_parse_url(home_url(), PHP_URL_HOST)) {
+    $ref = $ref ? strtolower((string) wp_parse_url($ref, PHP_URL_HOST)) : '';
+    $internal = $ref && $ref === strtolower((string) wp_parse_url(home_url(), PHP_URL_HOST));
+    if ($internal) {
         $ref = ''; // internal navigation is not a referrer
+    }
+
+    $slug = function ($v, $max) {
+        $v = strtolower(trim((string) $v));
+        $v = preg_replace('/[^a-z0-9._+\-\/ ]/', '', $v);
+        return substr(preg_replace('/\s+/', '_', $v), 0, $max);
+    };
+
+    $extra = array();
+    if ('view' === $event) {
+        $u   = isset($data['u']) && is_array($data['u']) ? $data['u'] : array();
+        $src = $slug(isset($u['s']) ? $u['s'] : '', 40);
+        $med = $slug(isset($u['m']) ? $u['m'] : '', 20);
+        $extra = array(
+            'channel'  => $internal ? 'internal' : infinity_rum_channel($ref, $src, $med),
+            'utm_src'  => $src,
+            'utm_med'  => $med,
+            'utm_camp' => $slug(isset($u['c']) ? $u['c'] : '', 60),
+            'visitor'  => in_array(isset($data['vt']) ? $data['vt'] : '', array('new', 'ret'), true) ? $data['vt'] : '',
+            // IANA zone names only: Region/City, letters and _ / -
+            'tz'       => preg_match('#^[A-Za-z]+(/[A-Za-z0-9_+\-]+){0,2}$#', isset($data['tz']) ? (string) $data['tz'] : '') ? substr($data['tz'], 0, 40) : '',
+            'lang'     => preg_match('/^[a-z]{2,3}(-[a-z0-9]{2,4})?$/i', isset($data['l']) ? (string) $data['l'] : '') ? strtolower($data['l']) : '',
+        );
+    }
+    if ('view' === $event || 'exit' === $event) {
+        $extra['ctype']   = $slug(isset($data['c']) ? $data['c'] : '', 12);
+        $extra['section'] = $slug(isset($data['sec']) ? $data['sec'] : '', 40);
+    }
+    if ('search' === $event) {
+        $data['t'] = infinity_rum_clean_query(isset($data['t']) ? $data['t'] : '');
+        if ('' === $data['t']) {
+            return new WP_REST_Response(null, 204);
+        }
+        $extra['ctype'] = in_array(isset($data['c']) ? $data['c'] : '', array('quick', 'page'), true) ? $data['c'] : '';
+        $extra['val']   = isset($data['n']) && is_numeric($data['n']) ? max(0, min(9999, (int) $data['n'])) : null;
     }
 
     $device = isset($data['d']) ? (string) $data['d'] : '';
@@ -220,7 +414,7 @@ function infinity_rum_ingest(WP_REST_Request $request) {
     }
 
     global $wpdb;
-    $wpdb->insert(infinity_rum_table(), array(
+    $wpdb->insert(infinity_rum_table(), $extra + array(
         'ts'         => current_time('mysql'),
         'event'      => $event,
         'session'    => substr(preg_replace('/[^a-z0-9]/i', '', isset($data['s']) ? (string) $data['s'] : ''), 0, 16),
@@ -557,7 +751,7 @@ function infinity_rum_render_page() {
             <?php
             printf(
                 /* translators: %d: retention days */
-                esc_html__('Data is anonymous and cookieless (no IPs or user agents stored), collected only from logged-out visitors, and pruned after %d days.', 'infinity'),
+                esc_html__('Data is anonymous and cookieless (no IPs or user agents stored), collected only from logged-out visitors, and pruned after %d days. For where visitors come from and what they do, see Audience & Journeys.', 'infinity'),
                 (int) INFINITY_RUM_RETENTION_DAYS
             );
             ?>

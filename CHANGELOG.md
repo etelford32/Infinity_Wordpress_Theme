@@ -3,6 +3,41 @@
 Versions map to the `Version:` header in `style.css`. Dates are omitted;
 entries are in release order, newest first.
 
+## 3.25.0
+
+- **Audience & Journeys analytics:** a new page under Analytics answers
+  where visitors come from, where they land, what they look for and read,
+  and where they leave, from the existing anonymous RUM events
+  (`inc/analytics-audience.php`). It opens with "What stands out": plain
+  sentences about what changed against the previous period, such as a new
+  source sending traffic, a landing page that loses visitors, a search
+  that finds nothing, a mobile engagement gap, or a broken link that
+  people keep hitting. Below that are channels and sources with
+  period-on-period change, UTM campaigns, a daily chart of visits by
+  channel, landing pages (bounce, onward rate, active time, most common
+  next page), common three-page journeys, session depth, site-search terms
+  with zero-result gaps, sections and pages by read-through (75% scrolled
+  and 30+ seconds), a weekday × hour heatmap, devices, new vs returning,
+  time zone and language, and 404s with their referrers. Visits are
+  sessions; an engaged visit saw 2+ pages, spent 10+ active seconds, or
+  took an action. The report is cached for ten minutes and streams events,
+  so memory holds only a few hours of sessions at a time.
+- **Richer RUM beacons:** a view now carries its channel (classified at
+  ingest: search, social, AI assistants, email, paid, your sites and
+  Steam, other sites, direct, or internal), UTM source, medium and
+  campaign, new or returning (a yes/no localStorage flag, not an
+  identifier), the browser's time zone and language, and the page type and
+  section. Views and exits are tagged with page type and section. Site
+  searches are recorded as `search` events with their result count, from
+  quick search once a query is settled on (1.5s idle, or a result picked)
+  and from the results page; email and phone-like terms are dropped.
+  404s are recorded. The events table moves to schema v3 (new columns
+  only; existing rows are kept, and their channel is inferred from the
+  referrer).
+- **Tests:** `tools/analytics-audience-test.php` exercises the table
+  upgrade, channel rules, ingest cleaning, aggregation and the admin page
+  against a real WordPress (`.github/workflows/analytics-tests.yml`).
+
 ## 3.24.1
 
 - **ETU app window shows the game's site:** the Explore the Universe 2175
