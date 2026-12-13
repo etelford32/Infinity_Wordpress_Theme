@@ -299,7 +299,7 @@ function infinity_etu_wishlist_cta($args = array()) {
     $label = __('Wishlist on Steam', 'infinity');
     $size  = 'md' === $args['size'] ? 'md' : 'lg';
     ?>
-    <a class="etu-wishlist etu-wishlist-<?php echo esc_attr($size); ?>" href="<?php echo esc_url($href); ?>" target="_blank" rel="noopener noreferrer" data-project="etu" data-cta="wishlist" data-placement="<?php echo esc_attr(sanitize_key($args['campaign'])); ?>">
+    <a class="etu-wishlist etu-wishlist-<?php echo esc_attr($size); ?>" href="<?php echo esc_url($href); ?>" target="_blank" rel="noopener noreferrer" data-project="etu" data-cta="wishlist" data-placement="<?php echo esc_attr(sanitize_key($args['campaign'])); ?>" data-rum="<?php echo esc_attr(sanitize_key($args['campaign']) . ':etu:wishlist:steam'); ?>">
         <span class="etu-wishlist-plate">
             <img class="etu-wishlist-emblem" src="<?php echo esc_url(INFINITY_URI . '/assets/img/etu-type.webp'); ?>" alt="" width="480" height="200" loading="lazy" decoding="async">
             <span class="etu-wishlist-copy">

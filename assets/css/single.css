@@ -447,3 +447,118 @@
     display: none !important;
   }
 }
+
+/* ---- In-article project cards (inc/article-projects.php) ---------- */
+
+.article-project {
+  --ap: var(--color-accent-primary);
+  display: flex;
+  gap: var(--spacing-md);
+  align-items: flex-start;
+  margin: var(--spacing-xl) 0;
+  padding: var(--spacing-lg);
+  border: 1px solid color-mix(in srgb, var(--ap) 35%, transparent);
+  border-left: 4px solid var(--ap);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--ap) 12%, var(--color-bg-secondary)), var(--color-bg-secondary));
+  font-size: var(--font-size-base);
+  line-height: 1.55;
+}
+.article-project-etu { --ap: #8b5cf6; }
+.article-project-parkers { --ap: #f47230; }
+.article-project-landscaping { --ap: #10b981; }
+
+.single-post .entry-content .article-project p { margin: 0; }
+.single-post .entry-content .article-project img { border-radius: var(--radius-md); }
+/* The article's own img rule (height: auto) would blow the wishlist emblem up to full size */
+.single-post .entry-content .article-project .etu-wishlist-emblem {
+  height: var(--etu-emblem-h);
+  width: auto;
+  max-width: none;
+  border-radius: 0;
+}
+.single-post .entry-content .article-project-logo { height: 44px; }
+
+.article-project-logo {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+.article-project-body { min-width: 0; flex: 1; }
+.article-project-kicker {
+  font-size: var(--font-size-xs);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--ap);
+  font-weight: 700;
+}
+.single-post .entry-content .article-project-title {
+  margin: 2px 0 6px;
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-lg);
+  color: var(--color-text-primary);
+}
+.article-project-copy { color: var(--color-text-secondary); }
+/* The md wishlist button scales with its width (container query): keep it button-sized */
+.article-project .etu-wishlist { width: min(100%, 340px); flex: 0 1 340px; }
+
+.article-project-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-sm) var(--spacing-lg);
+  margin-top: var(--spacing-md);
+}
+.entry-content .article-project-btn {
+  display: inline-block;
+  padding: .55rem 1rem;
+  border-radius: var(--radius-full);
+  background: var(--ap);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+.entry-content .article-project-btn:hover,
+.entry-content .article-project-btn:focus-visible { filter: brightness(1.12); color: #fff; }
+.entry-content .article-project-link {
+  color: var(--ap);
+  font-weight: 600;
+  text-decoration: none;
+}
+.entry-content .article-project-link:hover { text-decoration: underline; }
+
+/* All three: a compact row */
+.article-project-all { display: block; padding: var(--spacing-md) var(--spacing-lg); }
+.article-project-all ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: var(--spacing-sm);
+  margin: var(--spacing-sm) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.single-post .entry-content .article-project-all li { margin: 0; padding: 0; }
+.entry-content .article-project-mini {
+  display: flex;
+  gap: var(--spacing-sm);
+  align-items: center;
+  height: 100%;
+  padding: var(--spacing-sm);
+  border-radius: var(--radius-md);
+  color: var(--color-text-primary);
+  text-decoration: none;
+  font-size: var(--font-size-sm);
+  line-height: 1.35;
+}
+.entry-content .article-project-mini:hover { background: color-mix(in srgb, var(--ap) 14%, transparent); }
+.article-project-mini img { flex: 0 0 32px; width: 32px; height: 32px; object-fit: contain; }
+.article-project-mini strong { display: block; }
+.article-project-mini span span { color: var(--color-text-tertiary); }
+
+@media (max-width: 560px) {
+  .article-project { flex-direction: column; padding: var(--spacing-md); }
+}
+@media print {
+  .article-project { display: none !important; }
+}

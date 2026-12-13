@@ -208,6 +208,9 @@ function infinity_overview_meter($part, $whole, $color = '#257de0') {
 
 /** "home_hero_demo" → "Home hero demo". */
 function infinity_overview_placement_label($p) {
+    if ('article_card' === $p) {
+        return __('Project cards in articles', 'infinity');
+    }
     if ('(link in text)' === $p) {
         return __('Links in posts and pages', 'infinity');
     }
