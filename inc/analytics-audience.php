@@ -37,6 +37,48 @@ if (!defined('ABSPATH')) {
 /** Seconds of active time that make a single-page session engaged. */
 const INFINITY_AUD_ENGAGED_SECONDS = 10;
 
+/** Bump when the cached report's shape changes, so old copies are ignored. */
+const INFINITY_AUD_REPORT_VERSION = 2;
+
+/**
+ * Which project a click went to, from its RUM label: either a data-rum
+ * label "placement:project:cta" (Steam links get ":steam" appended by
+ * rum.js) or a bare outbound host.
+ *
+ * @param string $target The click event's target.
+ * @return array|null array(project, placement, wishlist) or null when the
+ *                    click was not to a project.
+ */
+function infinity_aud_click_project($target) {
+    static $hosts = null;
+    if (null === $hosts) {
+        $hosts = function_exists('infinity_ga_project_hosts') ? infinity_ga_project_hosts() : array();
+    }
+    $target = strtolower((string) $target);
+    $steam  = false !== strpos($target, 'steam');
+    if (false !== strpos($target, ':')) {
+        $parts = explode(':', $target);
+        if (isset($parts[1]) && in_array($parts[1], array('etu', 'parkers', 'landscaping'), true)) {
+            return array($parts[1], $parts[0], $steam);
+        }
+        return null;
+    }
+    $host = preg_replace('/^www\./', '', $target);
+    if ('store.steampowered.com' === $host) {
+        return array('etu', '(link in text)', true);
+    }
+    return isset($hosts[$host]) ? array($hosts[$host], '(link in text)', false) : null;
+}
+
+/** Project keys → display names, in the order the dashboards show them. */
+function infinity_aud_projects() {
+    return array(
+        'etu'         => __('Explore the Universe 2175', 'infinity'),
+        'parkers'     => __("Parker's Physics", 'infinity'),
+        'landscaping' => __('Telford Landscaping', 'infinity'),
+    );
+}
+
 /**
  * Channels in display order, with labels and chart colours. The order
  * is the validated categorical order (adjacent pairs stay apart for
@@ -83,6 +125,12 @@ function infinity_aud_compute($from, $to) {
         'devices' => array(), 'visitor' => array(), 'tz' => array(), 'regions' => array(), 'lang' => array(),
         'heat' => array(), 'daily' => array(), 'sections' => array(), 'pages' => array(),
         'terms' => array(), 'notfound' => array(),
+        // Funnel: sessions at each step, nested (each step is a subset of
+        // the one before). deep = read an article or saw 3+ pages;
+        // converted = clicked through to a project or subscribed.
+        'funnel' => array('visits' => 0, 'engaged' => 0, 'deep' => 0, 'deep_conv' => 0, 'converted' => 0, 'project' => 0, 'wishlist' => 0, 'signup' => 0, 'read' => 0),
+        'funnel_ch' => array(), 'fdaily' => array(), 'projects' => array(), 'placements' => array(),
+        'newsletter' => array('saw' => 0, 'saw_signup' => 0, 'signup' => 0), 'signup_src' => array(),
     );
 
     $start = $wpdb->get_var($wpdb->prepare("SELECT MIN(id) FROM $table WHERE ts > %s", $from));
@@ -107,7 +155,7 @@ function infinity_aud_compute($from, $to) {
             "SELECT id, ts, event, session, path, ref, device, target, scroll_pct, engaged,
                     channel, utm_src, utm_camp, visitor, tz, lang, ctype, section, val
              FROM $table
-             WHERE id > %d AND id <= %d AND event IN ('view','exit','search','subscribe','click')
+             WHERE id > %d AND id <= %d AND event IN ('view','exit','search','subscribe','click','seen')
              ORDER BY id ASC LIMIT %d",
             $cursor, (int) $end, $chunk
         ));
@@ -125,6 +173,8 @@ function infinity_aud_compute($from, $to) {
             switch ($r->event) {
                 case 'view':
                     $out['views']++;
+                    $vday = substr($r->ts, 0, 10);
+                    $out['fdaily'][$vday]['pv'] = (isset($out['fdaily'][$vday]['pv']) ? $out['fdaily'][$vday]['pv'] : 0) + 1;
                     if ('404' === $r->ctype) {
                         $nf = &$out['notfound'][$r->path];
                         $nf['hits'] = (isset($nf['hits']) ? $nf['hits'] : 0) + 1;
@@ -168,6 +218,11 @@ function infinity_aud_compute($from, $to) {
                             'eng'     => 0,
                             'acted'   => false,
                             'last'    => $r->ts,
+                            'read'    => false,
+                            'proj'    => array(),
+                            'wish'    => false,
+                            'signup'  => false,
+                            'saw'     => array(),
                         );
                     }
                     $s = &$sessions[$sid];
@@ -200,6 +255,7 @@ function infinity_aud_compute($from, $to) {
                     }
                     if (isset($sessions[$sid])) {
                         $sessions[$sid]['eng'] += $eng;
+                        $sessions[$sid]['read'] = $sessions[$sid]['read'] || $read;
                     }
                     break;
 
@@ -223,8 +279,20 @@ function infinity_aud_compute($from, $to) {
 
                 case 'subscribe':
                     $out['signups']++;
+                    $src = $r->target ? $r->target : 'subscribe-form';
+                    $out['signup_src'][$src] = (isset($out['signup_src'][$src]) ? $out['signup_src'][$src] : 0) + 1;
                     if (isset($sessions[$sid])) {
-                        $sessions[$sid]['acted'] = true;
+                        $sessions[$sid]['acted']  = true;
+                        $sessions[$sid]['signup'] = true;
+                    }
+                    break;
+
+                case 'seen':
+                    if (isset($sessions[$sid])) {
+                        $key = 'subscribe-band' === $r->target ? 'subscribe' : (0 === strpos($r->target, 'project:') ? substr($r->target, 8) : '');
+                        if ('' !== $key) {
+                            $sessions[$sid]['saw'][$key] = true;
+                        }
                     }
                     break;
 
@@ -234,6 +302,17 @@ function infinity_aud_compute($from, $to) {
                     if (isset($sessions[$sid]) && 0 !== strpos($r->target, 'quick-search')) {
                         $sessions[$sid]['acted'] = true;
                         $out['actions']++;
+                    }
+                    $proj = infinity_aud_click_project($r->target);
+                    if ($proj && isset($sessions[$sid]) && !$sessions[$sid]['skip']) {
+                        list($pkey, $place, $wish) = $proj;
+                        $sessions[$sid]['proj'][$pkey] = true;
+                        $sessions[$sid]['wish'] = $sessions[$sid]['wish'] || $wish;
+                        $out['projects'][$pkey]['clicks'] = (isset($out['projects'][$pkey]['clicks']) ? $out['projects'][$pkey]['clicks'] : 0) + 1;
+                        $pl = &$out['placements'][$place];
+                        $pl['clicks'] = (isset($pl['clicks']) ? $pl['clicks'] : 0) + 1;
+                        $pl['p'][$pkey] = (isset($pl['p'][$pkey]) ? $pl['p'][$pkey] : 0) + 1;
+                        unset($pl);
                     }
                     break;
             }
@@ -267,6 +346,10 @@ function infinity_aud_compute($from, $to) {
     uasort($out['devices'], $by('sessions'));
     uasort($out['terms'], $by('n'));
     uasort($out['notfound'], $by('hits'));
+    uasort($out['placements'], $by('clicks'));
+    uasort($out['funnel_ch'], $by('visits'));
+    arsort($out['signup_src']);
+    ksort($out['fdaily']);
     arsort($out['journeys']);
     arsort($out['tz']);
     arsort($out['regions']);
@@ -280,6 +363,7 @@ function infinity_aud_compute($from, $to) {
     $out['journeys']  = array_slice($out['journeys'], 0, 15, true);
     $out['terms']     = array_slice($out['terms'], 0, 200, true);
     $out['notfound']  = array_slice($out['notfound'], 0, 20, true);
+    $out['placements'] = array_slice($out['placements'], 0, 15, true);
     $out['tz']        = array_slice($out['tz'], 0, 15, true);
     foreach ($out['landing'] as &$l) {
         arsort($l['next']);
@@ -321,6 +405,9 @@ function infinity_aud_session_folder(&$out) {
         $engaged = $s['views'] >= 2 || $s['eng'] >= INFINITY_AUD_ENGAGED_SECONDS || $s['acted'];
         $steps   = count($s['paths']);
         $ch      = isset($known[$s['channel']]) ? $s['channel'] : 'referral';
+        $deep      = $s['read'] || $s['views'] >= 3;
+        $projected = !empty($s['proj']);
+        $converted = $projected || $s['signup'];
 
         $out['sessions']++;
         $out['engaged']     += $engaged ? 1 : 0;
@@ -342,6 +429,7 @@ function infinity_aud_session_folder(&$out) {
         $land['sessions']++;
         $land['engaged'] += $engaged ? 1 : 0;
         $land['eng']     += $s['eng'];
+        $land['conv']     = (isset($land['conv']) ? $land['conv'] : 0) + ($converted ? 1 : 0);
         $land['ch'][$ch]  = (isset($land['ch'][$ch]) ? $land['ch'][$ch] : 0) + 1;
         if ($steps >= 2) {
             $land['onward']++;
@@ -350,6 +438,44 @@ function infinity_aud_session_folder(&$out) {
             $out['journeys'][$j] = (isset($out['journeys'][$j]) ? $out['journeys'][$j] : 0) + 1;
         }
         unset($land);
+
+        // Funnel
+        $f = array(
+            'visits'    => 1,
+            'engaged'   => $engaged ? 1 : 0,
+            'deep'      => $deep ? 1 : 0,
+            'deep_conv' => $deep && $converted ? 1 : 0,
+            'converted' => $converted ? 1 : 0,
+            'project'   => $projected ? 1 : 0,
+            'wishlist'  => $s['wish'] ? 1 : 0,
+            'signup'    => $s['signup'] ? 1 : 0,
+            'read'      => $s['read'] ? 1 : 0,
+        );
+        foreach ($f as $k => $v) {
+            $out['funnel'][$k] += $v;
+            $out['funnel_ch'][$ch][$k] = (isset($out['funnel_ch'][$ch][$k]) ? $out['funnel_ch'][$ch][$k] : 0) + $v;
+        }
+        $fday = substr($s['ts'], 0, 10);
+        foreach (array('v' => 'visits', 'e' => 'engaged', 'c' => 'converted') as $short => $k) {
+            $out['fdaily'][$fday][$short] = (isset($out['fdaily'][$fday][$short]) ? $out['fdaily'][$fday][$short] : 0) + $f[$k];
+        }
+        foreach (array_keys(infinity_aud_projects()) as $pk) {
+            $saw     = !empty($s['saw'][$pk]);
+            $clicked = !empty($s['proj'][$pk]);
+            if (!$saw && !$clicked) {
+                continue;
+            }
+            $pr = &$out['projects'][$pk];
+            foreach (array('saw' => $saw, 'saw_click' => $saw && $clicked, 'clicked' => $clicked, 'wish' => $clicked && 'etu' === $pk && $s['wish']) as $k => $v) {
+                $pr[$k] = (isset($pr[$k]) ? $pr[$k] : 0) + ($v ? 1 : 0);
+            }
+            unset($pr);
+        }
+        if (!empty($s['saw']['subscribe'])) {
+            $out['newsletter']['saw']++;
+            $out['newsletter']['saw_signup'] += $s['signup'] ? 1 : 0;
+        }
+        $out['newsletter']['signup'] += $s['signup'] ? 1 : 0;
 
         $add($out['devices'], $s['device'] ? $s['device'] : 'unknown', $engaged);
         if ($s['visitor']) {
@@ -382,7 +508,7 @@ function infinity_aud_session_folder(&$out) {
  * @return array array('cur' => ..., 'prev' => ..., 'days' => ..., 'at' => ...)
  */
 function infinity_aud_report($days, $refresh = false) {
-    $key = 'infinity_aud_' . INFINITY_RUM_DB_VERSION . '_' . $days;
+    $key = 'infinity_aud_' . INFINITY_RUM_DB_VERSION . '_' . INFINITY_AUD_REPORT_VERSION . '_' . $days;
     if (!$refresh) {
         $cached = get_transient($key);
         if (is_array($cached)) {

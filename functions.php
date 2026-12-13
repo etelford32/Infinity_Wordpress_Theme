@@ -11,7 +11,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Theme version
-define('INFINITY_VERSION', '3.26.0');
+define('INFINITY_VERSION', '3.27.0');
 
 // Theme directory paths
 define('INFINITY_DIR', get_template_directory());
@@ -1003,6 +1003,7 @@ require_once INFINITY_DIR . '/inc/analytics-rum.php';
 require_once INFINITY_DIR . '/inc/analytics-hero.php';
 require_once INFINITY_DIR . '/inc/analytics-audience.php';
 require_once INFINITY_DIR . '/inc/analytics-seo.php';
+require_once INFINITY_DIR . '/inc/analytics-overview.php';
 require_once INFINITY_DIR . '/inc/ga-events.php';
 require_once INFINITY_DIR . '/inc/post-media.php';
 require_once INFINITY_DIR . '/inc/lazy-load.php';

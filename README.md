@@ -72,6 +72,14 @@ React frontend for running physics simulations.
   time zone and language, and 404s with the pages linking to them. A
   "What stands out" list turns the period-on-period changes into plain
   sentences. **Analytics → Audience & Journeys** (`inc/analytics-audience.php`)
+- 📈 **Analytics overview & funnel** — the top-level Analytics page
+  shows traffic and conversion at a glance: headline tiles with
+  sparklines and period-on-period change, a daily traffic chart against
+  the previous period, the visitor funnel (arrived → engaged → went deep
+  → converted) overall and per channel, project funnels (block seen →
+  clicked through, Steam wishlists, placements), the newsletter funnel,
+  and landing pages ranked by conversion. A "Traffic & funnel" widget puts
+  the last 7 days on the WordPress Dashboard. (`inc/analytics-overview.php`)
 - 🩺 **Search & SEO** — a health check that flags what holds search
   traffic back, each item with a button straight to the fix: metadata
   switched off, search engines discouraged, no homepage description or
@@ -257,6 +265,7 @@ Infinity_Wordpress_Theme/
 │   ├── analytics-rum.php      # Site & Speed dashboard + RUM ingest
 │   ├── analytics-audience.php # Audience & Journeys dashboard + insights
 │   ├── analytics-seo.php      # Search & SEO: health scan + Search Console opportunities
+│   ├── analytics-overview.php # Analytics overview (traffic + funnels) + Dashboard widget
 │   ├── quick-search.php       # Search dialog + /search endpoint
 │   ├── reading-tools.php      # TOC, heading anchors, progress bar
 │   ├── speculative-loading.php  # Prerender rules for hovered links

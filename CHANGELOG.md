@@ -3,6 +3,38 @@
 Versions map to the `Version:` header in `style.css`. Dates are omitted;
 entries are in release order, newest first.
 
+## 3.27.0
+
+- **Analytics overview:** the top-level Analytics page is rebuilt around
+  traffic and conversion (`inc/analytics-overview.php`). Headline tiles
+  for visits, pageviews, engaged, went deep, converted, project
+  click-throughs and newsletter signups, each with a daily sparkline and
+  the change against the period before; a daily traffic chart with the
+  previous period dashed behind it; a four-step funnel (arrived → engaged
+  → went deep → converted) showing the share that continues and drops at
+  each step, with a tick where each step was last period; the same funnel
+  per channel; a project funnel (block seen → clicked through) for
+  Explore the Universe 2175, Parker's Physics and Telford Landscaping,
+  with Steam wishlist clicks and the placements that send the clicks; a
+  newsletter funnel (form seen → signed up) with list size and signups by
+  form; and landing pages ranked by conversion. The older simulation and
+  membership numbers move to a "Members & simulations" panel that only
+  appears when there is something in it. Charts are plain SVG and CSS:
+  Chart.js is no longer loaded from a CDN. 7/14/30/45-day periods.
+- **Dashboard widget:** "Traffic & funnel, last 7 days" sits first on
+  the WordPress Dashboard for administrators: visits with a sparkline and
+  change, the funnel as bars, the channel mix, and a link to Analytics.
+- **Funnel tracking:** rum.js now records when a project block comes into
+  view (`seen` with `project:<key>`, once per project per page) and marks
+  clicks to Steam with `:steam`. Audience aggregation adds per-session
+  funnel flags (read, project clicked, wishlisted, subscribed, blocks
+  seen) and reports funnel totals by channel and day, project and
+  placement counts, newsletter seen/signed-up and landing-page
+  conversions. The cached report is versioned so old copies are ignored.
+- **Tests:** the analytics suite covers click classification, every
+  funnel count, and renders the overview and the widget, with data and
+  with none (66 checks).
+
 ## 3.26.0
 
 - **Search & SEO page:** a new page under Analytics

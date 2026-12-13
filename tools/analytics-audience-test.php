@@ -139,11 +139,18 @@ $wpdb->insert($table, array('ts' => $at(2), 'event' => 'view', 'session' => 's7'
 // s8: one page, short, but clicked out to a project: engaged by action
 $view('s8', '/c/', 'https://bsky.app/', $at(1));
 beacon(array('e' => 'click', 's' => 's8', 'p' => '/c/', 't' => 'store.steampowered.com'), $at(1, 2));
+// s9: direct → homepage, saw the ETU block and the signup form, wishlisted
+// on Steam from a homepage card and subscribed
+$view('s9', '/', '', $at(1, 600), array('c' => 'home', 'sec' => 'home'));
+beacon(array('e' => 'seen', 's' => 's9', 'p' => '/', 't' => 'project:etu'), $at(1, 603));
+beacon(array('e' => 'click', 's' => 's9', 'p' => '/', 't' => 'home_apps:etu:primary:steam'), $at(1, 605));
+beacon(array('e' => 'seen', 's' => 's9', 'p' => '/', 't' => 'subscribe-band'), $at(1, 610));
+beacon(array('e' => 'subscribe', 's' => 's9', 'p' => '/', 't' => 'post-end'), $at(1, 612));
 
 $r = infinity_aud_compute($at(7), $at(0, 1));
 
-check(6 === $r['sessions'], 'six sessions in the window (internal-start and out-of-window ones left out)', $r['sessions']);
-check(3 === $r['engaged'], 'engaged = 2+ pages (s1), 10+ seconds (s3) or an action (s8)', $r['engaged']);
+check(7 === $r['sessions'], 'seven sessions in the window (internal-start and out-of-window ones left out)', $r['sessions']);
+check(4 === $r['engaged'], 'engaged = 2+ pages (s1), 10+ seconds (s3) or an action (s8, s9)', $r['engaged']);
 check(2 === $r['channels']['search']['sessions'], 'two search sessions', $r['channels']);
 check(isset($r['channels']['email']) && 1 === $r['channels']['email']['sessions'], 'UTM email session', $r['channels']);
 check(isset($r['channels']['social']) && 2 === $r['channels']['social']['sessions'], 'legacy HN row and bsky.app count as social', $r['channels']);
@@ -151,13 +158,31 @@ check(isset($r['campaigns']['dec']), 'campaign recorded', array_keys($r['campaig
 check(3 === $r['landing']['/a/']['sessions'] && 1 === $r['landing']['/a/']['engaged'], '/a/ landed on 3 times, 1 engaged', $r['landing']['/a/']);
 check(array('/b/' => 1) === $r['landing']['/a/']['next'], 'next page after /a/ is /b/', $r['landing']['/a/']['next']);
 check(array('/a/ → /b/ → /c/' => 1) === $r['journeys'], 'journey collapses the reload', $r['journeys']);
-check(1 === $r['depth'][4] && 5 === $r['depth'][1], 'session depth buckets', $r['depth']);
+check(1 === $r['depth'][4] && 6 === $r['depth'][1], 'session depth buckets', $r['depth']);
 check(1 === $r['terms']['dark matter']['zero'], 'zero-result search counted', $r['terms']);
 check(1 === $r['notfound']['/gone/']['hits'], '404 recorded', $r['notfound']);
 check(1 === $r['pages']['/a/']['reads'], 'a read is 75% scrolled and 30+ seconds', $r['pages']['/a/']);
 check(1 === $r['visitor']['ret']['sessions'], 'returning visitor counted', $r['visitor']);
 check(isset($r['tz']['Europe/Berlin']) && isset($r['lang']['de']), 'time zone and language', array($r['tz'], $r['lang']));
-check(1 === $r['actions'], 'outbound click counted as an action', $r['actions']);
+check(2 === $r['actions'], 'outbound and CTA clicks counted as actions', $r['actions']);
+
+/* ---- Funnel ---------------------------------------------------------------- */
+
+check(array('etu', 'home_apps', true) === infinity_aud_click_project('home_apps:etu:primary:steam'), 'labelled Steam click is an ETU wishlist');
+check(array('parkers', 'hub_hero', false) === infinity_aud_click_project('hub_hero:parkers:signup'), 'labelled project click');
+check(null === infinity_aud_click_project('en.wikipedia.org') && null === infinity_aud_click_project('quick-search:topic'), 'other clicks are not project clicks');
+$parkers_host = wp_parse_url(infinity_property_urls()['parkers'], PHP_URL_HOST);
+check(array('parkers', '(link in text)', false) === infinity_aud_click_project($parkers_host), 'bare project host from a link in a post', $parkers_host);
+$fn = $r['funnel'];
+check(array(7, 4, 1, 0, 2) === array($fn['visits'], $fn['engaged'], $fn['deep'], $fn['deep_conv'], $fn['converted']), 'funnel steps: visits, engaged, deep, deep and converted, converted', $fn);
+check(array(2, 2, 1, 1) === array($fn['project'], $fn['wishlist'], $fn['signup'], $fn['read']), 'conversions split into project, wishlist, signup', $fn);
+$etu = isset($r['projects']['etu']) ? $r['projects']['etu'] : array();
+check(array(1, 1, 2, 2, 2) === array($etu['saw'] ?? null, $etu['saw_click'] ?? null, $etu['clicked'] ?? null, $etu['clicks'] ?? null, $etu['wish'] ?? null), 'ETU: saw block, clicked after seeing, clicked, clicks, wishlist', $etu);
+check(isset($r['placements']['home_apps'], $r['placements']['(link in text)']), 'click placements', array_keys($r['placements']));
+check(array('saw' => 1, 'saw_signup' => 1, 'signup' => 1) === $r['newsletter'] && array('post-end' => 1) === $r['signup_src'], 'newsletter funnel and signup source', array($r['newsletter'], $r['signup_src']));
+check(1 === $r['landing']['/']['conv'], 'landing page conversions', $r['landing']['/']);
+check(1 === $r['funnel_ch']['direct']['converted'] && 2 === $r['funnel_ch']['direct']['visits'], 'funnel by channel', $r['funnel_ch']);
+check(7 === array_sum(array_column($r['fdaily'], 'v')), 'daily visits add up', $r['fdaily']);
 
 $insights = infinity_aud_insights($r, infinity_aud_compute($at(14), $at(7)), 7);
 check(is_array($insights), 'insights build without error');
@@ -182,10 +207,39 @@ try {
     ob_end_clean();
     check(false, 'page renders without PHP warnings', $e->getMessage() . ' at ' . $e->getFile() . ':' . $e->getLine());
 }
+try {
+    $_GET = array('page' => 'infinity-analytics', 'days' => '7', 'refresh' => '1');
+    ob_start();
+    infinity_render_analytics_page();
+    $html = ob_get_clean();
+    check(false !== strpos($html, 'The funnel') && false !== strpos($html, 'Explore the Universe 2175') && false !== strpos($html, 'Post end'), 'overview renders funnel, projects and newsletter');
+    check(false === strpos($html, 'cdn.jsdelivr.net'), 'overview loads nothing from other sites');
+    ob_start();
+    infinity_overview_render_widget();
+    $html = ob_get_clean();
+    check(false !== strpos($html, 'Went deep') && false !== strpos($html, 'Open Analytics'), 'dashboard widget renders');
+} catch (Throwable $e) {
+    ob_end_clean();
+    check(false, 'overview renders without PHP warnings', $e->getMessage() . ' at ' . $e->getFile() . ':' . $e->getLine());
+}
+// With no data at all
+$wpdb->query("DELETE FROM $table");
+try {
+    $_GET = array('page' => 'infinity-analytics', 'days' => '30', 'refresh' => '1');
+    ob_start();
+    infinity_render_analytics_page();
+    infinity_overview_render_widget();
+    $html = ob_get_clean();
+    check(false !== strpos($html, 'No visits recorded'), 'overview explains an empty period');
+} catch (Throwable $e) {
+    ob_end_clean();
+    check(false, 'empty overview renders without PHP warnings', $e->getMessage() . ' at ' . $e->getFile() . ':' . $e->getLine());
+}
 restore_error_handler();
 
-$wpdb->query("DELETE FROM $table");
-delete_transient('infinity_aud_' . INFINITY_RUM_DB_VERSION . '_7');
+foreach (array(7, 30) as $d) {
+    delete_transient('infinity_aud_' . INFINITY_RUM_DB_VERSION . '_' . INFINITY_AUD_REPORT_VERSION . '_' . $d);
+}
 
 echo $checks - count($failures), '/', $checks, " analytics checks passed\n";
 if ($failures) {

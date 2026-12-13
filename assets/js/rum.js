@@ -1,6 +1,6 @@
 /**
  * RUM collector — pageviews, Core Web Vitals, scroll depth, engaged
- * time, outbound clicks, subscribe funnel. Anonymous and cookieless:
+ * time, outbound clicks, project blocks seen, subscribe funnel. Anonymous and cookieless:
  * the session id lives in sessionStorage and dies with the tab.
  *
  * Beacons JSON to /wp-json/infinity/v1/rum. Keys are terse to keep
@@ -147,6 +147,8 @@
       if (!el) return;
       var label = el.getAttribute('data-rum');
       if (!label && el.host && el.host !== location.host) label = el.host;
+      // A Steam link is a wishlist click whatever its label says
+      if (label && el.host === 'store.steampowered.com' && label.indexOf('steam') < 0) label += ':steam';
       if (label) send({ e: 'click', d: device, t: label });
     }, { capture: true, passive: true });
 
@@ -163,6 +165,24 @@
           }
         });
       }, { threshold: 0.4 }).observe(band);
+    }
+
+    // Project funnel: a project block (ETU, Parker's Physics...) came
+    // into view. Once per project per page, like ga-events.js.
+    var blocks = document.querySelectorAll('[data-project-block]');
+    if (blocks.length && 'IntersectionObserver' in window) {
+      var seenProject = {};
+      var pio = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          var key = entry.target.getAttribute('data-project-block');
+          pio.unobserve(entry.target);
+          if (!key || seenProject[key]) return;
+          seenProject[key] = true;
+          send({ e: 'seen', d: device, t: 'project:' + key });
+        });
+      }, { rootMargin: '0px 0px -40% 0px' });
+      Array.prototype.forEach.call(blocks, function (el) { pio.observe(el); });
     }
 
     document.addEventListener('infinity:subscribe', function (e) {
