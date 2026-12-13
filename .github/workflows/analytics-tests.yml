@@ -10,6 +10,8 @@ on:
       - 'tools/analytics-seo-test.php'
       - 'tools/analytics-network-test.php'
       - 'tools/ga4-sites.json'
+      - 'tools/wpengine-set-ga-key.php'
+      - '.github/workflows/wpengine-ga-key.yml'
       - '.github/workflows/analytics-tests.yml'
   workflow_dispatch:
 
@@ -82,3 +84,30 @@ jobs:
       - name: Exercise the all-sites view (GA4 sign-in, report, rendering) against a stand-in for Google
         run: |
           INFINITY_ANALYTICS_TESTING=1 WP_TEST_ROOT="$RUNNER_TEMP/infinity-wordpress" php tools/analytics-network-test.php
+      - name: The wp-config.php key installer (tools/wpengine-set-ga-key.php) adds, keeps, replaces and rolls back
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/infinity-wordpress"
+          mkdir -p "$RUNNER_TEMP/bin"
+          printf '#!/bin/sh\nexec php "%s/wp-cli.phar" "$@"\n' "$RUNNER_TEMP" > "$RUNNER_TEMP/bin/wp"
+          chmod +x "$RUNNER_TEMP/bin/wp"
+          export PATH="$RUNNER_TEMP/bin:$PATH"
+          cp wp-config.php "$RUNNER_TEMP/wp-config.orig"
+          key() {
+            php -r '$k = openssl_pkey_new(array("private_key_bits" => 2048)); openssl_pkey_export($k, $p); echo base64_encode(json_encode(array("client_email" => "t@example.iam.gserviceaccount.com", "private_key" => $p)));'
+          }
+          script() { { printf "<?php \$infinity_ga_key = '%s';\n" "$1"; tail -n +2 "$GITHUB_WORKSPACE/tools/wpengine-set-ga-key.php"; } | php; }
+          k1=$(key); k2=$(key)
+          script "$k1" | grep -q "Added"
+          script "$k1" | grep -q "already has this key"
+          script "$k2" | grep -q "Replaced"
+          [ "$(grep -c INFINITY_GA_SERVICE_ACCOUNT wp-config.php)" = 1 ]
+          wp eval 'echo is_wp_error(infinity_net_account()) ? "bad" : "ok";' | grep -qx ok
+          # A WordPress that cannot boot gets its original wp-config.php back
+          cp wp-config.php "$RUNNER_TEMP/before"
+          printf '#!/bin/sh\nexit 1\n' > "$RUNNER_TEMP/bin/wp"
+          set +e; script "$k1"; code=$?; set -e
+          [ "$code" = 2 ] && cmp wp-config.php "$RUNNER_TEMP/before"
+          ! ls -a | grep -q wp-config-infinity
+          cp "$RUNNER_TEMP/wp-config.orig" wp-config.php
+          echo "installer OK"

@@ -1,0 +1,158 @@
+# Put the GA4 service-account key into wp-config.php on WP Engine, so the
+# Analytics overview can show all four sites (inc/analytics-network.php).
+#
+# It uses two secrets this repository already has:
+#   GA_SERVICE_ACCOUNT_KEY  the key the emailed GA4 rollups use (Viewer on
+#                           all four properties), raw JSON or base64
+#   WPE_SSHG_KEY_PRIVATE    the deploy key
+#
+# Runs once by itself when this file first lands on the default branch,
+# and again whenever you run it from Actions → "GA4 key on WP Engine" →
+# Run workflow (after rotating the key, say). Running it again with the
+# same key changes nothing.
+#
+# THIS REPOSITORY IS PUBLIC, and so are its Actions logs. The key goes
+# to the server inside the script on SSH's stdin: it is never echoed,
+# never a command-line argument, never in an artifact. The check at the
+# end prints only "ok" or an error per site, never any traffic numbers.
+
+name: GA4 key on WP Engine
+
+on:
+  push:
+    branches:
+      - claude/wordpress-threejs-theme-s3PrM # default branch
+    paths:
+      - .github/workflows/wpengine-ga-key.yml
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "WP Engine install name"
+        required: false
+        default: etelford
+        type: string
+
+permissions:
+  contents: read
+
+# Never alongside a deploy: both talk to the same install
+concurrency:
+  group: wpe-deploy
+  cancel-in-progress: false
+
+jobs:
+  set-key:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      INSTALL: ${{ inputs.environment || 'etelford' }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: tools
+
+      - name: Check secrets
+        env:
+          GA_KEY: ${{ secrets.GA_SERVICE_ACCOUNT_KEY }}
+          SSH_KEY: ${{ secrets.WPE_SSHG_KEY_PRIVATE }}
+        run: |
+          missing=""
+          [ -n "$GA_KEY" ] || missing="$missing GA_SERVICE_ACCOUNT_KEY"
+          [ -n "$SSH_KEY" ] || missing="$missing WPE_SSHG_KEY_PRIVATE"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secrets:$missing"
+            exit 1
+          fi
+          case "$INSTALL" in
+            "" | *[!a-z0-9-]*) echo "::error::Implausible install name: '$INSTALL'"; exit 1 ;;
+          esac
+
+      - name: Build the script
+        env:
+          GA_KEY: ${{ secrets.GA_SERVICE_ACCOUNT_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          # One form on the server whatever form the secret is in: base64
+          # of the JSON (one line, no quotes to escape)
+          raw=$(printf '%s' "$GA_KEY" | tr -d '\r')
+          case "$raw" in
+            "{"*) b64=$(printf '%s' "$raw" | base64 -w0) ;;
+            *)    b64=$(printf '%s' "$raw" | tr -d ' \n\t') ;;
+          esac
+          if ! printf '%s' "$b64" | base64 -d 2>/dev/null | python3 -c 'import json,sys; k=json.load(sys.stdin); sys.exit(0 if k.get("client_email") and k.get("private_key") else 1)' 2>/dev/null; then
+            echo "::error::GA_SERVICE_ACCOUNT_KEY is not a service-account JSON key (raw or base64)"
+            exit 1
+          fi
+          { printf "<?php \$infinity_ga_key = '%s';\n" "$b64"; tail -n +2 tools/wpengine-set-ga-key.php; } > "$RUNNER_TEMP/set-key.php"
+
+      - name: Connect
+        env:
+          SSH_KEY: ${{ secrets.WPE_SSHG_KEY_PRIVATE }}
+        run: |
+          set -uo pipefail
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "$INSTALL.ssh.wpengine.net" >> ~/.ssh/known_hosts 2>/dev/null
+          # Same two gateway users the deploy tries
+          for u in "$INSTALL" "wpe_gha+$INSTALL"; do
+            if timeout 60 ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes -o ConnectTimeout=15 \
+                 "$u@$INSTALL.ssh.wpengine.net" "cd sites/$INSTALL && test -f wp-config.php" 2>/dev/null; then
+              echo "SSH_USER=$u" >> "$GITHUB_ENV"
+              echo "Connected as $u"
+              exit 0
+            fi
+          done
+          echo "::error::Could not reach sites/$INSTALL over SSH with the deploy key"
+          exit 1
+
+      - name: Add the key to wp-config.php
+        run: |
+          set -uo pipefail
+          timeout 180 ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes -o ConnectTimeout=15 \
+            "$SSH_USER@$INSTALL.ssh.wpengine.net" "cd sites/$INSTALL && php -d display_errors=stderr" \
+            < "$RUNNER_TEMP/set-key.php"
+          code=$?
+          rm -f "$RUNNER_TEMP/set-key.php"
+          exit $code
+
+      - name: Check Google answers for every site
+        run: |
+          set -uo pipefail
+          # Fresh report through the theme's own code. Prints only ok or
+          # the theme's short error per site: no numbers in a public log.
+          cat > "$RUNNER_TEMP/check.php" <<'PHP'
+          <?php
+          if (!function_exists('infinity_net_report')) {
+              echo "The deployed theme has no inc/analytics-network.php yet: deploy it, then re-run this.\n";
+              return;
+          }
+          $r = infinity_net_report(30, true);
+          if (!$r) {
+              echo "WordPress does not see the key.\n";
+              return;
+          }
+          foreach (infinity_net_sites() as $k => $s) {
+              $e = isset($r['sites'][$k]) ? $r['sites'][$k]['error'] : 'no data';
+              echo str_pad($s['name'], 28), $e ? "ERROR: $e" : 'ok', "\n";
+          }
+          infinity_net_report(7, true); // warm the Dashboard widget's period too
+          PHP
+          timeout 180 ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes -o ConnectTimeout=15 \
+            "$SSH_USER@$INSTALL.ssh.wpengine.net" "cd sites/$INSTALL && wp eval-file -" \
+            < "$RUNNER_TEMP/check.php" 2>/dev/null | tr -d '\r' | tee "$RUNNER_TEMP/check.txt"
+          {
+            echo "### GA4 key on WP Engine"
+            echo ""
+            echo '```'
+            cat "$RUNNER_TEMP/check.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if grep -q "ERROR" "$RUNNER_TEMP/check.txt"; then
+            echo "::warning::The key is in place, but Google refused at least one site (see above)."
+          fi
+
+      - name: Remove the SSH key
+        if: always()
+        run: rm -f ~/.ssh/id_ed25519

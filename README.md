@@ -85,6 +85,12 @@ React frontend for running physics simulations.
   the Analytics overview and Dashboard widget add daily GA4 numbers for
   Parker's Physics, Explore the Universe 2175 and Telford Landscaping
   beside elliottelford.com (`inc/analytics-network.php`)
+  The **GA4 key on WP Engine** workflow (`.github/workflows/wpengine-ga-key.yml`)
+  writes that line for you from the existing `GA_SERVICE_ACCOUNT_KEY` secret
+  over the deploy key's SSH connection, checks WordPress still boots (and
+  puts the old wp-config.php back if not), then reports per site whether
+  Google answered. It runs once when merged; re-run it from Actions after
+  rotating the key.
 - 🩺 **Search & SEO** — a health check that flags what holds search
   traffic back, each item with a button straight to the fix: metadata
   switched off, search engines discouraged, no homepage description or
