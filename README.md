@@ -80,6 +80,11 @@ React frontend for running physics simulations.
   clicked through, Steam wishlists, placements), the newsletter funnel,
   and landing pages ranked by conversion. A "Traffic & funnel" widget puts
   the last 7 days on the WordPress Dashboard. (`inc/analytics-overview.php`)
+- 🌐 **All your sites in one trend** — with the GA4 rollups' service
+  account key in wp-config.php (`define('INFINITY_GA_SERVICE_ACCOUNT', '…')`),
+  the Analytics overview and Dashboard widget add daily GA4 numbers for
+  Parker's Physics, Explore the Universe 2175 and Telford Landscaping
+  beside elliottelford.com (`inc/analytics-network.php`)
 - 🩺 **Search & SEO** — a health check that flags what holds search
   traffic back, each item with a button straight to the fix: metadata
   switched off, search engines discouraged, no homepage description or
@@ -266,6 +271,7 @@ Infinity_Wordpress_Theme/
 │   ├── analytics-audience.php # Audience & Journeys dashboard + insights
 │   ├── analytics-seo.php      # Search & SEO: health scan + Search Console opportunities
 │   ├── analytics-overview.php # Analytics overview (traffic + funnels) + Dashboard widget
+│   ├── analytics-network.php  # GA4 for all four sites (trend, site cards)
 │   ├── quick-search.php       # Search dialog + /search endpoint
 │   ├── reading-tools.php      # TOC, heading anchors, progress bar
 │   ├── speculative-loading.php  # Prerender rules for hovered links

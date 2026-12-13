@@ -232,6 +232,7 @@ function infinity_render_analytics_page() {
     $base    = admin_url('admin.php?page=infinity-analytics');
     $end     = strtotime(substr($report['at'], 0, 10));
     $chs     = infinity_aud_channels();
+    $net     = function_exists('infinity_net_report') ? infinity_net_report($days, $refresh) : null;
 
     $s_visits  = infinity_overview_series($cur['fdaily'], 'v', $days, $end);
     $s_engaged = infinity_overview_series($cur['fdaily'], 'e', $days, $end);
@@ -283,7 +284,26 @@ function infinity_render_analytics_page() {
             </span>
         </div>
 
-        <?php infinity_aud_styles(); infinity_overview_styles(); ?>
+        <?php infinity_aud_styles(); infinity_overview_styles(); if (function_exists('infinity_net_styles')) { infinity_net_styles(); } ?>
+
+        <div class="aud-panel ov-trend">
+            <h2><?php esc_html_e('Daily trend', 'infinity'); ?></h2>
+            <?php if ($net) : ?>
+                <p class="aud-help">
+                    <?php esc_html_e('All four sites, from their Google Analytics properties. Today is still filling in. Switch the measure with the buttons; hover a day for every site’s numbers.', 'infinity'); ?>
+                    <span class="aud-note"><?php printf(esc_html__('Google data from %s', 'infinity'), esc_html(mysql2date(get_option('time_format'), $net['at']))); ?></span>
+                </p>
+                <?php infinity_net_trend_chart($net); ?>
+                <?php infinity_net_site_cards($net); ?>
+            <?php else : ?>
+                <p class="aud-help"><?php esc_html_e('Visits to this site per day, the engaged ones among them, and the period before drawn dashed behind for comparison. Hover a day for its numbers.', 'infinity'); ?></p>
+                <?php infinity_overview_traffic_chart($s_visits, $s_engaged, $s_prev, $s_pv); ?>
+                <?php if (function_exists('infinity_net_setup_help')) { infinity_net_setup_help(); } ?>
+            <?php endif; ?>
+        </div>
+
+        <h2 class="ov-section"><?php printf(esc_html__('%s in detail', 'infinity'), esc_html(preg_replace('/^www\\./', '', (string) wp_parse_url(home_url(), PHP_URL_HOST)))); ?></h2>
+        <p class="aud-lede"><?php esc_html_e('From this site’s own visit tracking, which also follows each visit through the funnel. Its counts differ a little from Google Analytics: it counts visitors who block Google, and the two define a session differently.', 'infinity'); ?></p>
 
         <div class="ov-tiles">
             <?php foreach ($tiles as $t) : ?>
@@ -300,11 +320,13 @@ function infinity_render_analytics_page() {
             <div class="aud-panel"><p class="aud-help"><?php esc_html_e('No visits recorded in this period yet. Numbers appear here as soon as visitors load pages with the theme active.', 'infinity'); ?></p></div>
         <?php endif; ?>
 
+        <?php if ($net) : ?>
         <div class="aud-panel">
             <h2><?php esc_html_e('Traffic', 'infinity'); ?></h2>
             <p class="aud-help"><?php esc_html_e('Visits per day, the engaged ones among them, and the period before drawn dashed behind for comparison. Hover a day for its numbers.', 'infinity'); ?></p>
             <?php infinity_overview_traffic_chart($s_visits, $s_engaged, $s_prev, $s_pv); ?>
         </div>
+        <?php endif; ?>
 
         <div class="aud-cols">
             <div class="aud-panel">
@@ -574,6 +596,7 @@ function infinity_overview_members_panel($days) {
 function infinity_overview_styles() {
     ?>
     <style>
+        .ov-section{font-size:18px;margin:26px 0 0}
         .ov-key{font-size:12px;color:var(--ink2)}
         .ov .aud-cols>*{min-width:0}
         .ov .aud-panel{overflow-x:auto}
@@ -684,6 +707,12 @@ function infinity_overview_render_widget() {
         .ovw-mix i{display:block;height:100%;min-width:2px}
         .ovw-mix i:first-child{border-radius:3px 0 0 3px}.ovw-mix i:last-child{border-radius:0 3px 3px 0}
         .ovw-up{color:#00801b}.ovw-down{color:#b32d2e}
+        #infinity_traffic_funnel .ovw-h{font-size:13px;font-weight:600;margin:16px 0 4px}
+        .ovw-site{display:grid;grid-template-columns:1fr 80px 92px;gap:8px;align-items:center;font-size:13px;padding:3px 0;border-top:1px solid #f0f0f1}
+        .ovw-site i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
+        .ovw-site b{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+        .ovw-site em{grid-column:2/4;text-align:right}
+        .ovw-sitespark .ov-spark{display:block;width:80px;height:20px}
         .ovw-foot{margin:10px 0 0;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}
     </style>
     <div class="ovw-top">
@@ -721,6 +750,30 @@ function infinity_overview_render_widget() {
                 esc_html(number_format_i18n($f['project'])),
                 esc_html(number_format_i18n($f['signup']))); ?>
         </div>
+    <?php endif; ?>
+    <?php
+    $net = function_exists('infinity_net_report') ? infinity_net_report(7) : null;
+    if ($net) :
+        ?>
+        <h3 class="ovw-h"><?php esc_html_e('All your sites, sessions', 'infinity'); ?></h3>
+        <?php foreach (infinity_net_sites() as $key => $site) :
+            $r = isset($net['sites'][$key]) ? $net['sites'][$key] : null;
+            ?>
+            <div class="ovw-site">
+                <span><i style="background:<?php echo esc_attr($site['color']); ?>"></i><?php echo esc_html($site['name']); ?></span>
+                <?php if (!$r || $r['error']) : ?>
+                    <em class="ovw-sub" title="<?php echo esc_attr($r ? $r['error'] : ''); ?>"><?php esc_html_e('unavailable', 'infinity'); ?></em>
+                <?php else :
+                    $series = array();
+                    foreach ($net['dates'] as $d) {
+                        $series[$d] = isset($r['daily'][$d]['sessions']) ? $r['daily'][$d]['sessions'] : 0;
+                    }
+                    ?>
+                    <span class="ovw-sitespark"><?php echo infinity_overview_sparkline($series, $site['color']); // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
+                    <b><?php echo esc_html(number_format_i18n($r['cur']['sessions'])); ?> <?php echo wp_kses(str_replace(array('ov-up', 'ov-down', 'ov-flat'), array('ovw-up', 'ovw-down', 'ovw-sub'), infinity_overview_delta_html(infinity_aud_delta($r['cur']['sessions'], $r['prev']['sessions']))), array('span' => array('class' => true))); ?></b>
+                <?php endif; ?>
+            </div>
+        <?php endforeach; ?>
     <?php endif; ?>
     <p class="ovw-foot">
         <a class="button button-primary" href="<?php echo esc_url(admin_url('admin.php?page=infinity-analytics&days=7')); ?>"><?php esc_html_e('Open Analytics', 'infinity'); ?></a>

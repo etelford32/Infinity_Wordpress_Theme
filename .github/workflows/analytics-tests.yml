@@ -8,6 +8,8 @@ on:
       - 'assets/js/quick-search.js'
       - 'tools/analytics-audience-test.php'
       - 'tools/analytics-seo-test.php'
+      - 'tools/analytics-network-test.php'
+      - 'tools/ga4-sites.json'
       - '.github/workflows/analytics-tests.yml'
   workflow_dispatch:
 
@@ -77,3 +79,6 @@ jobs:
       - name: Exercise the Search & SEO page (SEO health scan and Search Console opportunities)
         run: |
           INFINITY_ANALYTICS_TESTING=1 WP_TEST_ROOT="$RUNNER_TEMP/infinity-wordpress" php tools/analytics-seo-test.php
+      - name: Exercise the all-sites view (GA4 sign-in, report, rendering) against a stand-in for Google
+        run: |
+          INFINITY_ANALYTICS_TESTING=1 WP_TEST_ROOT="$RUNNER_TEMP/infinity-wordpress" php tools/analytics-network-test.php

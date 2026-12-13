@@ -3,6 +3,35 @@
 Versions map to the `Version:` header in `style.css`. Dates are omitted;
 entries are in release order, newest first.
 
+## 3.28.0
+
+- **Daily trend at the top of Analytics:** the overview now opens with a
+  daily trend chart. With a Google service account key configured it
+  shows all four sites — elliottelford.com, Parker's Physics, Explore the
+  Universe 2175 and Telford Landscaping — one line each, switchable
+  between sessions, users, pageviews and key events, with a hover listing
+  every site's numbers and the total for the day. Under it, a card per
+  site: sessions with change and sparkline, users, engaged rate, that
+  site's key events (signups, Steam wishlists, leads, contact clicks...)
+  and sessions that arrived from elliottelford.com. Without a key the
+  chart shows this site's own visits and explains how to connect the
+  others. The rest of the page becomes "elliottelford.com in detail".
+- **All sites on the Dashboard widget:** the "Traffic & funnel" widget
+  lists each site's 7-day sessions with a sparkline and change.
+- **GA4 from WordPress** (`inc/analytics-network.php`): signs in as the
+  same service account the emailed rollups use (Viewer on all four
+  properties) and calls the GA4 Data API directly. The key is read only
+  from wp-config.php (`INFINITY_GA_SERVICE_ACCOUNT`, raw JSON or base64,
+  or `INFINITY_GA_SERVICE_ACCOUNT_FILE`) or the `GA_SERVICE_ACCOUNT_KEY`
+  environment variable; it is never stored or shown, the token stays in
+  memory, and errors keep only the HTTP status. Reports are cached for an
+  hour and kept warm by an hourly WP-Cron job; a property the account
+  cannot read fails alone with a clear message.
+- **Tests:** `tools/analytics-network-test.php` (20 checks) signs a JWT
+  with a throwaway key, runs the report against a stand-in for Google,
+  covers a denied property and a rejected key, checks no secret reaches
+  the page, and checks the PHP site list matches `tools/ga4-sites.json`.
+
 ## 3.27.0
 
 - **Analytics overview:** the top-level Analytics page is rebuilt around
