@@ -101,6 +101,17 @@ React frontend for running physics simulations.
   position, queries just off page one, pages losing clicks, and searches
   you appear for without a page to match (plus on-site searches that found
   nothing). **Analytics → Search & SEO** (`inc/analytics-seo.php`)
+- 🪧 **In-article project cards** — one card partway down each post for
+  the project that fits it, chosen from its categories and tags: Parker's
+  Physics for physics and astrophysics (linking the matching simulation),
+  Explore the Universe 2175 for fiction, game-dev and music posts (with the
+  Steam wishlist button), Telford Landscaping for landscaping posts, and a
+  small "also by the author" card with all three for everything else.
+  Topic lists, the fallback and an on/off switch are under
+  Customizer → In-article project cards; each post has a "Project card"
+  box to choose or turn it off, and `[project_card]` places it by hand.
+  Links are tagged `article_card`, so the Analytics funnels and GA4 rollups
+  report the cards as their own placement. (`inc/article-projects.php`)
 - 🧭 **Navigation options** — sticky header, breadcrumbs, back-to-top button
   (all toggleable in the Customizer)
 - 🔎 **Quick search** — `/`, Ctrl/⌘+K or the header button opens
@@ -278,6 +289,7 @@ Infinity_Wordpress_Theme/
 │   ├── analytics-seo.php      # Search & SEO: health scan + Search Console opportunities
 │   ├── analytics-overview.php # Analytics overview (traffic + funnels) + Dashboard widget
 │   ├── analytics-network.php  # GA4 for all four sites (trend, site cards)
+│   ├── article-projects.php   # In-article project cards
 │   ├── quick-search.php       # Search dialog + /search endpoint
 │   ├── reading-tools.php      # TOC, heading anchors, progress bar
 │   ├── speculative-loading.php  # Prerender rules for hovered links

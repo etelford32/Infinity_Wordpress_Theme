@@ -9,6 +9,9 @@ on:
       - 'tools/analytics-audience-test.php'
       - 'tools/analytics-seo-test.php'
       - 'tools/analytics-network-test.php'
+      - 'inc/article-projects.php'
+      - 'inc/property-promos.php'
+      - 'tools/article-projects-test.php'
       - 'tools/ga4-sites.json'
       - 'tools/wpengine-set-ga-key.php'
       - '.github/workflows/wpengine-ga-key.yml'
@@ -84,6 +87,9 @@ jobs:
       - name: Exercise the all-sites view (GA4 sign-in, report, rendering) against a stand-in for Google
         run: |
           INFINITY_ANALYTICS_TESTING=1 WP_TEST_ROOT="$RUNNER_TEMP/infinity-wordpress" php tools/analytics-network-test.php
+      - name: In-article project cards (choice, placement, tracking)
+        run: |
+          INFINITY_ANALYTICS_TESTING=1 WP_TEST_ROOT="$RUNNER_TEMP/infinity-wordpress" php tools/article-projects-test.php
       - name: The wp-config.php key installer (tools/wpengine-set-ga-key.php) adds, keeps, replaces and rolls back
         run: |
           set -euo pipefail

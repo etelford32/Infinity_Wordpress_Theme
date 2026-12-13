@@ -11,7 +11,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Theme version
-define('INFINITY_VERSION', '3.28.0');
+define('INFINITY_VERSION', '3.29.0');
 
 // Theme directory paths
 define('INFINITY_DIR', get_template_directory());
@@ -989,6 +989,7 @@ require_once INFINITY_DIR . '/inc/api-endpoints.php';
 require_once INFINITY_DIR . '/inc/stripe-api.php';
 require_once INFINITY_DIR . '/inc/analytics-dashboard.php';
 require_once INFINITY_DIR . '/inc/property-promos.php';
+require_once INFINITY_DIR . '/inc/article-projects.php';
 require_once INFINITY_DIR . '/inc/parkers-sims.php';
 require_once INFINITY_DIR . '/inc/parkers-hub.php';
 require_once INFINITY_DIR . '/inc/etu-hub.php';
