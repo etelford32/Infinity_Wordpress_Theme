@@ -2,6 +2,7 @@
 #
 #   Daily   every morning: yesterday vs the same weekday last week
 #   Weekly  Mondays, in addition: the last 7 days vs the 7 before
+#   Monthly on demand only: the last 28 days vs the 28 before
 #
 # Both cover elliottelford.com, Parker's Physics, ETU and Telford
 # Landscaping (tools/ga4-sites.json) and go out by email only.
@@ -39,7 +40,7 @@ on:
       report:
         description: "Which report to send"
         type: choice
-        options: [daily, weekly, both]
+        options: [daily, weekly, both, monthly]
         default: daily
 
 permissions:
@@ -88,6 +89,7 @@ jobs:
           fi
           echo "daily=$([ "$want" = daily ] || [ "$want" = both ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "weekly=$([ "$want" = weekly ] || [ "$want" = both ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "monthly=$([ "$want" = monthly ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "Sending: $want"
 
       - name: Generate daily rollup
@@ -131,6 +133,26 @@ jobs:
           test -f "$RUNNER_TEMP/weekly.md"
           node tools/ga4-email.mjs "$RUNNER_TEMP/weekly.md"
 
+      - name: Generate monthly rollup
+        id: monthly
+        if: ${{ !cancelled() && steps.pick.outputs.monthly == 'true' }}
+        continue-on-error: true
+        env:
+          GA_SERVICE_ACCOUNT_KEY: ${{ secrets.GA_SERVICE_ACCOUNT_KEY }}
+        run: node tools/ga4-rollup.mjs --days 28 --compare previous --out "$RUNNER_TEMP/monthly.md" --json "$RUNNER_TEMP/monthly.json"
+
+      - name: Email monthly rollup
+        id: monthly_email
+        if: ${{ !cancelled() && steps.pick.outputs.monthly == 'true' }}
+        continue-on-error: true
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          REPORT_EMAIL_TO: ${{ secrets.REPORT_EMAIL_TO }}
+          REPORT_EMAIL_FROM: ${{ secrets.REPORT_EMAIL_FROM }}
+        run: |
+          test -f "$RUNNER_TEMP/monthly.md"
+          node tools/ga4-email.mjs "$RUNNER_TEMP/monthly.md"
+
       - name: Check report completeness and delivery
         if: ${{ !cancelled() && steps.pick.outcome == 'success' }}
         env:
@@ -140,6 +162,9 @@ jobs:
           WEEKLY_REQUESTED: ${{ steps.pick.outputs.weekly }}
           WEEKLY_GENERATED: ${{ steps.weekly.outcome }}
           WEEKLY_SENT: ${{ steps.weekly_email.outcome }}
+          MONTHLY_REQUESTED: ${{ steps.pick.outputs.monthly }}
+          MONTHLY_GENERATED: ${{ steps.monthly.outcome }}
+          MONTHLY_SENT: ${{ steps.monthly_email.outcome }}
         run: |
           failed=0
           if [ "$DAILY_REQUESTED" = true ] && { [ "$DAILY_GENERATED" != success ] || [ "$DAILY_SENT" != success ]; }; then
@@ -148,6 +173,10 @@ jobs:
           fi
           if [ "$WEEKLY_REQUESTED" = true ] && { [ "$WEEKLY_GENERATED" != success ] || [ "$WEEKLY_SENT" != success ]; }; then
             echo "::error::Weekly report was incomplete, failed to generate, or failed to deliver. Check the private report email."
+            failed=1
+          fi
+          if [ "$MONTHLY_REQUESTED" = true ] && { [ "$MONTHLY_GENERATED" != success ] || [ "$MONTHLY_SENT" != success ]; }; then
+            echo "::error::Monthly report was incomplete, failed to generate, or failed to deliver. Check the private report email."
             failed=1
           fi
           exit "$failed"

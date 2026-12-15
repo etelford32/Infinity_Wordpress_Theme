@@ -3,6 +3,26 @@
 Versions map to the `Version:` header in `style.css`. Dates are omitted;
 entries are in release order, newest first.
 
+## 3.30.0
+
+- **Automated traffic is labelled, not counted** (`inc/ga-events.php`):
+  in December 2026 about nine in ten GA sessions on elliottelford.com
+  were automated Chrome (screens 1600×1600 and 1280×1200, 93% direct,
+  99% Chrome). A small inline script at the top of `<head>` marks a
+  browser as automated when it sets `navigator.webdriver`, calls itself
+  headless, or reports one of those screen sizes
+  (`infinity_automated_screens` filter). GA4 then gets
+  `traffic_type=automated` on every event, so a GA4 data filter can
+  exclude it (Testing mode first), and rum.js sends nothing, keeping bots
+  out of the first-party Analytics pages.
+- **GA rollups** (tools only): a "Traffic quality" section breaks the
+  hub's sessions down by hostname, source, country, landing page,
+  browser and screen size and marks suspect rows; the traffic table adds
+  "Real visits" (engaged sessions); screen sizes listed in
+  `tools/ga4-sites.json` (`automatedScreens`) are subtracted for a
+  "Likely people" estimate; and the workflow can send a 28-day
+  **monthly** rollup on demand.
+
 ## 3.28.0
 
 - **Daily trend at the top of Analytics:** the overview now opens with a
