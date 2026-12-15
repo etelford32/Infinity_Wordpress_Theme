@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { build, failure, siteReport, unavailable } from '../ga4/report.mjs';
+import { build, failure, siteReport, suspicious, unavailable } from '../ga4/report.mjs';
 import { GoogleRequestError } from '../ga4/http.mjs';
 import { sites, periods, options, response } from './fixtures/reports.mjs';
 
@@ -93,4 +93,48 @@ test('unexpected error bodies and credential-like messages do not enter reports'
   const output = build(sites, results, options);
   assert.doesNotMatch(JSON.stringify(output), /PRIVATE_|Bearer/);
   assert.ok(output.json.errors.every((e) => e.code === 'QUERY_FAILED'));
+});
+
+test('traffic quality: top-N breakdowns for the hub flag high-share, low-engagement rows', async () => {
+  const results = await collect(async (_, __, ___, body) => {
+    const r = response(body);
+    if (body.dimensions?.[0].name === 'country') {
+      // A truncated top-N page is expected here, not an error
+      r.rowCount = 40;
+      r.rows = [
+        { dimensionValues: [{ value: 'Botland' }], metricValues: [{ value: '900' }, { value: '9' }] },
+        { dimensionValues: [{ value: 'Readland' }], metricValues: [{ value: '100' }, { value: '60' }] },
+      ];
+    }
+    return r;
+  });
+  const { md, json } = build(sites, results, options);
+  assert.equal(json.status, 'complete');
+  assert.equal(json.quality.site, 'hub');
+  const country = json.quality.breakdowns.country;
+  assert.deepEqual(country.map((r) => r.suspect), [true, false]);
+  assert.match(md, /## Traffic quality — Example hub/);
+  assert.match(md, /\| `Botland` \| 900 \| 90\.0% \| 1\.0% \| \*\*suspect\*\* \|/);
+  assert.match(md, /\| Real visits \| Change \|/);
+  assert.equal(results.physics.quality, null);
+});
+
+test('a failed quality breakdown is unavailable but leaves the report complete', async () => {
+  const results = await collect(async (_, __, ___, body) => {
+    if (body.dimensions?.[0].name === 'browser') throw new GoogleRequestError('HTTP_ERROR', { status: 400 });
+    return response(body);
+  });
+  const { md, json } = build(sites, results, options);
+  assert.equal(json.status, 'complete');
+  assert.equal(json.quality.breakdowns.browser, null);
+  assert.ok(Array.isArray(json.quality.breakdowns.hostName));
+  assert.match(md, /### By browser\n_Unavailable\._/);
+  assert.match(md, /1 breakdown\(s\) unavailable: browser HTTP_ERROR \(HTTP 400\)/);
+});
+
+test('suspicious needs both a real share and low engagement', () => {
+  assert.equal(suspicious({ sessions: 500, engaged: 5 }, 1000, 0.3), true);
+  assert.equal(suspicious({ sessions: 500, engaged: 200 }, 1000, 0.3), false); // engages normally
+  assert.equal(suspicious({ sessions: 10, engaged: 0 }, 1000, 0.3), false);   // too small to matter
+  assert.equal(suspicious({ sessions: 30, engaged: 0 }, 10000, 0.3), false);  // under 5% share
 });

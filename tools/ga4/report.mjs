@@ -18,7 +18,7 @@ export function unavailable(site, error) {
   return { summary: null, inbound: null, outcomes: null, outbound: site.hub ? null : [], errors: [error] };
 }
 
-function rows(report, body) {
+function rows(report, body, { topN = false } = {}) {
   const invalid = () => { throw new GoogleRequestError('INVALID_REPORT', { status: 200 }); };
   if (!Array.isArray(report.metricHeaders) || !Array.isArray(report.dimensionHeaders)) invalid();
   const dims = report.dimensionHeaders.map((h) => h.name);
@@ -27,7 +27,9 @@ function rows(report, body) {
       (body.dimensions || []).some((d) => !dims.includes(d.name))) invalid();
   const records = report.rows || [];
   if (!Array.isArray(records)) invalid();
-  if (report.rowCount > records.length) throw new GoogleRequestError('REPORT_TRUNCATED', { status: 200 });
+  // A top-N breakdown asks for the first few rows on purpose; elsewhere a
+  // short page means missing data.
+  if (!topN && report.rowCount > records.length) throw new GoogleRequestError('REPORT_TRUNCATED', { status: 200 });
   if (records.length && body.dateRanges.length > 1 && !dims.includes('dateRange')) invalid();
   return records.map((r) => {
     if (r.dimensionValues?.length !== dims.length || r.metricValues?.length !== mets.length) invalid();
@@ -46,15 +48,32 @@ function rows(report, body) {
   });
 }
 
+/**
+ * Traffic-quality breakdowns for the hub: where its sessions come from and
+ * how many of them engage. Automated traffic shows up as one hostname,
+ * source, country, browser or screen size with a large share of sessions
+ * and almost no engagement. Diagnostic only: a failed breakdown is listed
+ * as unavailable but does not make the report incomplete.
+ */
+export const QUALITY_DIMENSIONS = [
+  ['hostName', 'Hostname'],
+  ['sessionSourceMedium', 'Source / medium'],
+  ['country', 'Country'],
+  ['landingPage', 'Landing page'],
+  ['browser', 'Browser'],
+  ['screenResolution', 'Screen'],
+];
+const QUALITY_ROWS = 8;
+
 const siteForSource = (sites, source) => sites.find((x) => (source || '').toLowerCase().includes(x.match));
 
 export async function siteReport(token, site, sites, periods, request = api) {
-  const out = { summary: null, inbound: null, outcomes: [], outbound: [], errors: [] };
+  const out = { summary: null, inbound: null, outcomes: [], outbound: [], quality: site.hub ? {} : null, errors: [] };
   const fromOf = (src) => siteForSource(sites, src)?.key || '';
-  async function query(field, stage, body, convert) {
+  async function query(field, stage, body, convert, opts) {
     try {
       const response = await request(token, 'POST', `${DATA_API}/properties/${site.propertyId}:runReport`, body);
-      out[field] = convert(rows(response, body));
+      out[field] = convert(rows(response, body, opts));
     } catch (error) {
       out[field] = null;
       out.errors.push(failure(error, stage, site.propertyId));
@@ -98,6 +117,23 @@ export async function siteReport(token, site, sites, periods, request = api) {
     dimensionFilter: { filter: { fieldName: 'eventName', inListFilter: { values: ['project_click', 'wishlist_click', 'project_impression'] } } },
     limit: 1000,
   }, (records) => records);
+
+  if (site.hub) await Promise.all(QUALITY_DIMENSIONS.map(async ([dim]) => {
+    try {
+      const body = {
+        dateRanges: [periods.current],
+        dimensions: [{ name: dim }],
+        metrics: [{ name: 'sessions' }, { name: 'engagedSessions' }],
+        orderBys: [{ metric: { metricName: 'sessions' }, desc: true }],
+        limit: QUALITY_ROWS,
+      };
+      const response = await request(token, 'POST', `${DATA_API}/properties/${site.propertyId}:runReport`, body);
+      out.quality[dim] = rows(response, body, { topN: true }).map((r) => ({ value: r[dim], sessions: r.sessions, engaged: r.engagedSessions }));
+    } catch (error) {
+      out.quality[dim] = null;
+      out.qualityErrors = [...(out.qualityErrors || []), failure(error, `quality:${dim}`, site.propertyId)];
+    }
+  }));
   return out;
 }
 
@@ -118,6 +154,38 @@ export function table(head, body, empty = 'Nothing in this period.') {
 const HUB_CLICKS = ['project_click', 'wishlist_click'];
 const campaignOf = (r) => (r.sessionCampaignName && !r.sessionCampaignName.startsWith('(') ? r.sessionCampaignName : '(no utm_campaign)');
 const fields = { traffic: 'summary', referrals: 'inbound', outcomes: 'outcomes', outbound: 'outbound' };
+
+/**
+ * A row is flagged when it carries a real share of the sessions but engages
+ * at under half the site's own rate, or barely at all. That is a pattern to
+ * look at, not proof: a page people read in under ten seconds looks the same.
+ */
+export function suspicious(row, total, siteRate) {
+  if (!row.sessions || !total) return false;
+  const share = row.sessions / total, rate = row.engaged / row.sessions;
+  return row.sessions >= 20 && share >= 0.05 && (rate < siteRate / 2 || rate < 0.03);
+}
+
+function qualitySection(hub, result, json) {
+  const md = [`## Traffic quality — ${hub.name}`];
+  const s = result.summary?.current;
+  const siteRate = s?.sessions ? s.engagedSessions / s.sessions : null;
+  json.quality = { site: hub.key, engagedRate: siteRate, breakdowns: {} };
+  md.push(siteRate == null
+    ? '_Site totals are unavailable, so rows cannot be compared with the site._\n'
+    : `${num(s.engagedSessions)} of ${num(s.sessions)} sessions engaged (${ratio(s.engagedSessions, s.sessions)}). Rows marked **suspect** carry 5%+ of sessions but engage at under half that rate: likely automated traffic, and the place to aim a Cloudflare rule or a GA filter.\n`);
+  for (const [dim, label] of QUALITY_DIMENSIONS) {
+    const list = result.quality[dim];
+    json.quality.breakdowns[dim] = list == null ? null : list.map((r) => ({ ...r, suspect: siteRate != null && suspicious(r, s.sessions, siteRate) }));
+    md.push(`### By ${label.toLowerCase()}`);
+    if (list == null) { md.push('_Unavailable._\n'); continue; }
+    md.push(table([label, 'Sessions', 'Share', 'Engaged', ''], json.quality.breakdowns[dim].map((r) =>
+      [`\`${String(r.value || '(not set)').replace(/[|`]/g, '')}\``, num(r.sessions), ratio(r.sessions, s?.sessions), ratio(r.engaged, r.sessions), r.suspect ? '**suspect**' : ''])));
+  }
+  const errs = result.qualityErrors || [];
+  if (errs.length) md.push(`_${errs.length} breakdown(s) unavailable: ${errs.map((e) => `${e.stage.slice(8)} ${e.code}${e.status == null ? '' : ` (HTTP ${e.status})`}`).join(', ')}._\n`);
+  return md;
+}
 
 export function build(sites, results, { days, compare, period, title, generated = new Date().toISOString() }) {
   const by = Object.fromEntries(sites.map((s) => [s.key, s]));
@@ -176,13 +244,13 @@ export function build(sites, results, { days, compare, period, title, generated 
     json.sites[s.key] = { name: s.name, propertyId: s.propertyId || null, current: c || null, previous: p || null,
       sections: Object.fromEntries(Object.keys(fields).map((section) => [section, available(s, section) ? 'available' : 'unavailable'])) };
     if (summary) for (const period of ['current', 'previous']) for (const metric of Object.keys(totals[period])) totals[period][metric] += summary[period][metric];
-    return [s.name, num(c?.activeUsers), delta(c?.activeUsers, p?.activeUsers), num(c?.sessions), delta(c?.sessions, p?.sessions), ratio(c?.engagedSessions, c?.sessions)];
+    return [s.name, num(c?.activeUsers), delta(c?.activeUsers, p?.activeUsers), num(c?.sessions), delta(c?.sessions, p?.sessions), ratio(c?.engagedSessions, c?.sessions), num(c?.engagedSessions), delta(c?.engagedSessions, p?.engagedSessions)];
   });
   json.trafficTotals = all('traffic') ? totals : null;
   const c = json.trafficTotals?.current, p = json.trafficTotals?.previous;
-  trafficRows.push(['**All sites**', num(c?.activeUsers), delta(c?.activeUsers, p?.activeUsers), num(c?.sessions), delta(c?.sessions, p?.sessions), ratio(c?.engagedSessions, c?.sessions)]);
-  md.push(table(['Site', 'Users', 'Change', 'Sessions', 'Change', 'Engaged'], trafficRows));
-  md.push('_All-sites users are summed across properties, so someone who visits two sites counts twice. Totals are unavailable when any traffic query fails._\n');
+  trafficRows.push(['**All sites**', num(c?.activeUsers), delta(c?.activeUsers, p?.activeUsers), num(c?.sessions), delta(c?.sessions, p?.sessions), ratio(c?.engagedSessions, c?.sessions), num(c?.engagedSessions), delta(c?.engagedSessions, p?.engagedSessions)]);
+  md.push(table(['Site', 'Users', 'Change', 'Sessions', 'Change', 'Engaged', 'Real visits', 'Change'], trafficRows));
+  md.push('_Real visits are engaged sessions: 10+ seconds on the page, a second pageview or a key event. Bots rarely do any of these, so this is the number to watch while automated traffic inflates users and sessions. All-sites users are summed across properties, so someone who visits two sites counts twice. Totals are unavailable when any traffic query fails._\n');
 
   if (hub) {
     md.push(`## Hand-offs from ${hub.name}`);
@@ -218,6 +286,8 @@ export function build(sites, results, { days, compare, period, title, generated 
     md.push(table(['Placement', 'Project', 'Clicks', 'Arrived', 'Outcomes there'], json.placements.map((r) =>
       [`\`${r.placement}\``, by[r.project].name, num(r.clicks), num(r.arrived), num(r.outcomes)]), placementsComplete ? 'Nothing in this period.' : 'Unavailable: placement data could not be fully read.'));
   }
+
+  if (hub && results[hub.key]?.quality) md.push(...qualitySection(hub, results[hub.key], json));
 
   md.push('## Site-to-site referrals');
   for (const d of sites) {
