@@ -138,3 +138,29 @@ test('suspicious needs both a real share and low engagement', () => {
   assert.equal(suspicious({ sessions: 10, engaged: 0 }, 1000, 0.3), false);   // too small to matter
   assert.equal(suspicious({ sessions: 30, engaged: 0 }, 10000, 0.3), false);  // under 5% share
 });
+
+test('listed automated screen sizes are marked and subtracted for a likely-people estimate', async () => {
+  const withScreens = sites.map((s) => (s.hub ? { ...s, automatedScreens: ['1600x1600', '999x999'] } : s));
+  const results = Object.fromEntries(await Promise.all(withScreens.map(async (s) => [s.key, await siteReport('SYNTHETIC', s, withScreens, periods, async (_, __, ___, body) => {
+    const r = response(body);
+    if (body.dimensions?.[0].name === 'screenResolution') {
+      r.rows = [
+        { dimensionValues: [{ value: '1600x1600' }], metricValues: [{ value: '700' }, { value: '300' }] },
+        { dimensionValues: [{ value: '1920x1080' }], metricValues: [{ value: '300' }, { value: '200' }] },
+      ];
+    }
+    return r;
+  })])));
+  const { md, json } = build(withScreens, results, options);
+  // Hub totals from the fixture: 1000 sessions, 500 engaged
+  assert.deepEqual(json.quality.likelyHuman, { sessions: 300, engaged: 200, excludedScreens: ['1600x1600'] });
+  assert.match(md, /\*\*Likely people: 300 sessions, 200 engaged\*\* \(66\.7%\), after removing `1600x1600`/);
+  assert.match(md, /\| `1600x1600` \| 700 \| 70\.0% \| 42\.9% \| \*\*automated\*\* \|/);
+  assert.equal(json.quality.breakdowns.screenResolution[1].automated, false);
+});
+
+test('a monthly run is titled as one', () => {
+  const results = Object.fromEntries(sites.map((s) => [s.key, unavailable(s, failure(new GoogleRequestError('HTTP_ERROR', { status: 401 }), 'authentication', s.propertyId))]));
+  const { md } = build(sites, results, { ...options, days: 28, compare: 'previous' });
+  assert.match(md.split('\n')[0], /^# Monthly rollup — /);
+});

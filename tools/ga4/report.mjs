@@ -170,17 +170,34 @@ function qualitySection(hub, result, json) {
   const md = [`## Traffic quality — ${hub.name}`];
   const s = result.summary?.current;
   const siteRate = s?.sessions ? s.engagedSessions / s.sessions : null;
-  json.quality = { site: hub.key, engagedRate: siteRate, breakdowns: {} };
+  const known = new Set(hub.automatedScreens || []);
+  json.quality = { site: hub.key, engagedRate: siteRate, breakdowns: {}, likelyHuman: null };
   md.push(siteRate == null
     ? '_Site totals are unavailable, so rows cannot be compared with the site._\n'
-    : `${num(s.engagedSessions)} of ${num(s.sessions)} sessions engaged (${ratio(s.engagedSessions, s.sessions)}). Rows marked **suspect** carry 5%+ of sessions but engage at under half that rate: likely automated traffic, and the place to aim a Cloudflare rule or a GA filter.\n`);
+    : `${num(s.engagedSessions)} of ${num(s.sessions)} sessions engaged (${ratio(s.engagedSessions, s.sessions)}). Rows marked **suspect** carry 5%+ of sessions but engage at under half that rate: likely automated traffic, and the place to aim a Cloudflare rule or a GA filter. **automated** marks a screen size listed as a bot signature in tools/ga4-sites.json.\n`);
+
+  // Estimate of people: the site minus the listed automated screen sizes.
+  // Some of those bots stay long enough to count as engaged, so this is
+  // a better "real visits" than engaged sessions alone.
+  const screens = result.quality.screenResolution;
+  if (s && screens && known.size) {
+    const bots = screens.filter((r) => known.has(r.value));
+    const sessions = s.sessions - sum(bots, (r) => r.sessions);
+    const engaged = s.engagedSessions - sum(bots, (r) => r.engaged);
+    json.quality.likelyHuman = { sessions, engaged, excludedScreens: bots.map((r) => r.value) };
+    md.push(`**Likely people: ${num(sessions)} sessions, ${num(engaged)} engaged** (${ratio(engaged, sessions)}), after removing ${bots.length ? bots.map((r) => `\`${r.value}\``).join(', ') : 'no listed screen sizes (none in the top rows)'}.\n`);
+  }
+
   for (const [dim, label] of QUALITY_DIMENSIONS) {
     const list = result.quality[dim];
-    json.quality.breakdowns[dim] = list == null ? null : list.map((r) => ({ ...r, suspect: siteRate != null && suspicious(r, s.sessions, siteRate) }));
+    json.quality.breakdowns[dim] = list == null ? null : list.map((r) => ({ ...r,
+      automated: dim === 'screenResolution' && known.has(r.value),
+      suspect: siteRate != null && suspicious(r, s.sessions, siteRate) }));
     md.push(`### By ${label.toLowerCase()}`);
     if (list == null) { md.push('_Unavailable._\n'); continue; }
     md.push(table([label, 'Sessions', 'Share', 'Engaged', ''], json.quality.breakdowns[dim].map((r) =>
-      [`\`${String(r.value || '(not set)').replace(/[|`]/g, '')}\``, num(r.sessions), ratio(r.sessions, s?.sessions), ratio(r.engaged, r.sessions), r.suspect ? '**suspect**' : ''])));
+      [`\`${String(r.value || '(not set)').replace(/[|`]/g, '')}\``, num(r.sessions), ratio(r.sessions, s?.sessions), ratio(r.engaged, r.sessions),
+        [r.automated && '**automated**', r.suspect && '**suspect**'].filter(Boolean).join(' ')])));
   }
   const errs = result.qualityErrors || [];
   if (errs.length) md.push(`_${errs.length} breakdown(s) unavailable: ${errs.map((e) => `${e.stage.slice(8)} ${e.code}${e.status == null ? '' : ` (HTTP ${e.status})`}`).join(', ')}._\n`);
@@ -204,7 +221,7 @@ export function build(sites, results, { days, compare, period, title, generated 
   const { cur, prev } = period;
   const md = [];
   const json = { generated, days, compare, period: { current: cur, previous: prev }, status: complete ? 'complete' : 'incomplete', coverage, errors, sites: {}, outcomes: [], handoffs: [], placements: [], matrix: [] };
-  const baseTitle = title || `${days === 1 ? 'Daily rollup' : days === 7 ? 'Weekly rollup' : `${days}-day rollup`} — ${cur}`;
+  const baseTitle = title || `${days === 1 ? 'Daily rollup' : days === 7 ? 'Weekly rollup' : days === 28 ? 'Monthly rollup' : `${days}-day rollup`} — ${cur}`;
   md.push(`# ${baseTitle}${complete ? '' : ` — INCOMPLETE (${coverage.completeSites}/${sites.length} sites complete)`}`);
   if (!complete) {
     md.push(`**Incomplete data: ${coverage.completeSites} of ${sites.length} sites complete.** Unavailable values are not zero.\n`);

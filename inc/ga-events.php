@@ -98,6 +98,49 @@ function infinity_ga_enqueue() {
 add_action('wp_enqueue_scripts', 'infinity_ga_enqueue');
 
 /**
+ * Screen sizes no visitor's device reports but automated Chrome does.
+ * In December 2026, 1600×1600 and 1280×1200 were about half of all GA
+ * sessions on this site, every one of them Chrome. 375×812 is left out
+ * on purpose: it is also a real iPhone, and the rollup estimates it
+ * separately (tools/ga4-sites.json → automatedScreens).
+ *
+ * @return string[] "WIDTHxHEIGHT"
+ */
+function infinity_automated_screens() {
+    return array_values(array_filter((array) apply_filters('infinity_automated_screens', array('1600x1600', '1280x1200')), function ($v) {
+        return is_string($v) && preg_match('/^\d{2,5}x\d{2,5}$/', $v);
+    }));
+}
+
+/**
+ * Label automated browsers before any analytics runs.
+ *
+ * A browser counts as automated when it says so (navigator.webdriver,
+ * which Puppeteer, Playwright and Selenium set), calls itself headless,
+ * or reports one of the screen sizes above. For those:
+ *
+ *  - GA4 gets traffic_type=automated on every event. Nothing is dropped:
+ *    a GA4 data filter on that value (Admin → Data filters → Internal
+ *    traffic, value "automated") excludes it, first in Testing mode so
+ *    the effect can be checked, then Active.
+ *  - The theme's own RUM collector (rum.js) sends nothing.
+ *
+ * Printed at wp_head priority 1 so it lands in the dataLayer before
+ * Site Kit's gtag config.
+ */
+function infinity_automation_guard() {
+    if (is_admin() || is_feed() || is_embed()) {
+        return;
+    }
+    $screens = wp_json_encode(infinity_automated_screens());
+    echo "<script>(function(){try{var n=navigator,w=screen.width+'x'+screen.height;"
+        . "if(n.webdriver===true||/HeadlessChrome|PhantomJS|Lighthouse/.test(n.userAgent)||" . $screens . ".indexOf(w)>-1){"
+        . "window.infinityAutomated=true;window.dataLayer=window.dataLayer||[];"
+        . "(function(){window.dataLayer.push(arguments);})('set',{traffic_type:'automated'});}}catch(e){}})();</script>\n";
+}
+add_action('wp_head', 'infinity_automation_guard', 1);
+
+/**
  * Cross-domain linker, through Site Kit's own gtag config filter so it
  * rides on the tag Site Kit already prints. Off unless enabled in the
  * Customizer: it only helps when the other sites use the same GA4

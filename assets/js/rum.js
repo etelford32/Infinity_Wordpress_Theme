@@ -13,6 +13,9 @@
   'use strict';
 
   if (!window.infinityRum || !window.infinityRum.endpoint) return;
+  // Labelled by the automation guard in inc/ga-events.php: bots stay
+  // out of the first-party numbers entirely.
+  if (window.infinityAutomated) return;
   var endpoint = window.infinityRum.endpoint;
 
   // A page prerendered by the speculation rules (inc/speculative-loading.php)

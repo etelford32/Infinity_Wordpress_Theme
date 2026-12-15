@@ -8,6 +8,8 @@
       "match": "elliottelford",
       "hub": true,
       "propertyId": "338066556",
+      "automatedScreens": ["1600x1600", "1280x1200", "375x812"],
+      "_automatedScreens": "Screen sizes that are bot signatures on this site (Dec 2026: ~90% of sessions, all Chrome, 93% direct). 375x812 is also a real iPhone size, but here it is Chrome's device emulation: 180 sessions a day at 2% engaged while Safari, which real iPhones mostly use, had 2. The rollup subtracts these for its 'Likely people' estimate.",
       "outcomes": ["wishlist_click", "project_click", "sign_up"],
       "dimensions": [
         { "param": "project", "name": "Project", "description": "Which project a funnel event is about (etu, parkers, landscaping)" },
