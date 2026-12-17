@@ -249,25 +249,23 @@ function infinity_get_activity_description($activity) {
 }
 
 /**
- * Get client IP address
+ * Get the client IP address, anonymized.
+ *
+ * Only REMOTE_ADDR is trusted: CF-Connecting-IP, X-Forwarded-For and
+ * X-Real-IP are request headers anyone can set, so reading them first
+ * let a visitor write any address into the sessions table. The host's
+ * proxy layer is responsible for putting the real client address in
+ * REMOTE_ADDR.
+ *
+ * The address is anonymized before it is stored (last IPv4 octet, last
+ * 80 bits of IPv6 zeroed), in line with the theme's no-IPs analytics.
  */
 function infinity_get_client_ip() {
-    $ip_keys = array('HTTP_CF_CONNECTING_IP', 'HTTP_X_FORWARDED_FOR', 'HTTP_X_REAL_IP', 'REMOTE_ADDR');
-
-    foreach ($ip_keys as $key) {
-        if (!empty($_SERVER[$key])) {
-            $ip = $_SERVER[$key];
-            // Handle comma-separated IPs
-            if (strpos($ip, ',') !== false) {
-                $ip = trim(explode(',', $ip)[0]);
-            }
-            if (filter_var($ip, FILTER_VALIDATE_IP)) {
-                return $ip;
-            }
-        }
+    $ip = isset($_SERVER['REMOTE_ADDR']) ? trim((string) $_SERVER['REMOTE_ADDR']) : '';
+    if (!filter_var($ip, FILTER_VALIDATE_IP)) {
+        return '0.0.0.0';
     }
-
-    return '0.0.0.0';
+    return function_exists('wp_privacy_anonymize_ip') ? wp_privacy_anonymize_ip($ip) : '0.0.0.0';
 }
 
 /**
@@ -691,9 +689,22 @@ function infinity_api_start_simulation_session(WP_REST_Request $request) {
     // Update daily metric
     infinity_update_daily_metric('simulation_starts');
 
+    // Only whoever started the session can end it: the end call must
+    // present this token. Kept for a day, longer than any real run.
+    $token = wp_generate_password(32, false, false);
+    set_transient(infinity_sim_session_token_key($session_id), wp_hash($token), DAY_IN_SECONDS);
+
     return new WP_REST_Response(array(
-        'sessionId' => $session_id,
+        'sessionId'    => $session_id,
+        'sessionToken' => $token,
     ), 200);
+}
+
+/**
+ * Transient key holding the hashed end-token for a simulation session.
+ */
+function infinity_sim_session_token_key($session_id) {
+    return 'inf_sim_tok_' . (int) $session_id;
 }
 
 /**
@@ -702,10 +713,24 @@ function infinity_api_start_simulation_session(WP_REST_Request $request) {
 function infinity_api_end_simulation_session(WP_REST_Request $request) {
     $session_id = (int) $request->get_param('session_id');
     $params = $request->get_json_params();
+    $params = is_array($params) ? $params : array();
+
+    // Session IDs are sequential, so the ID alone proves nothing. Require
+    // the token issued at start, and accept it once.
+    $token    = isset($params['sessionToken']) ? (string) $params['sessionToken'] : '';
+    $key      = infinity_sim_session_token_key($session_id);
+    $expected = get_transient($key);
+    if ($token === '' || !is_string($expected) || !hash_equals($expected, wp_hash($token))) {
+        return new WP_REST_Response(array(
+            'error' => __('Invalid or expired session', 'infinity'),
+        ), 403);
+    }
+    delete_transient($key);
 
     $update_data = array(
         'session_end'      => current_time('mysql'),
-        'duration_seconds' => (int) ($params['duration'] ?? 0),
+        // A day at most; negative or absurd durations would skew averages.
+        'duration_seconds' => max(0, min(DAY_IN_SECONDS, (int) ($params['duration'] ?? 0))),
     );
 
     if (isset($params['avgFps'])) {
