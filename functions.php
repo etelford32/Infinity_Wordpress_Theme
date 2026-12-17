@@ -989,6 +989,7 @@ require_once INFINITY_DIR . '/inc/api-endpoints.php';
 require_once INFINITY_DIR . '/inc/stripe-api.php';
 require_once INFINITY_DIR . '/inc/analytics-dashboard.php';
 require_once INFINITY_DIR . '/inc/property-promos.php';
+require_once INFINITY_DIR . '/inc/topics.php';
 require_once INFINITY_DIR . '/inc/article-projects.php';
 require_once INFINITY_DIR . '/inc/parkers-sims.php';
 require_once INFINITY_DIR . '/inc/parkers-hub.php';
@@ -1659,12 +1660,26 @@ function infinity_front_page_customize_register($wp_customize) {
     ));
 
     $fields = array(
+        'infinity_home_intro' => array(
+            'label'       => esc_html__('One-line intro', 'infinity'),
+            'description' => esc_html__('Shown under your name at the top of the homepage: who you are and what you write about. Empty = the site tagline.', 'infinity'),
+            'default'     => '',
+            'sanitize'    => 'sanitize_text_field',
+            'type'        => 'text',
+        ),
         'infinity_featured_post_id' => array(
-            'label'       => esc_html__('Featured Post ID', 'infinity'),
-            'description' => esc_html__('Post ID for the Featured slot below the hero (e.g. the mushroom article). The hero always leads with the newest article; leave 0 to feature the newest sticky post instead, or nothing if there is none.', 'infinity'),
+            'label'       => esc_html__('Lead article (post ID)', 'infinity'),
+            'description' => esc_html__('The article the homepage leads with, under "Start here". 0 = the newest sticky post, else the newest article.', 'infinity'),
             'default'     => 0,
             'sanitize'    => 'absint',
             'type'        => 'number',
+        ),
+        'infinity_home_wordmark' => array(
+            'label'       => esc_html__('Show the large wordmark', 'infinity'),
+            'description' => esc_html__('The neon ElliotTelford.com wordmark above the lead article. Off = your name as plain text, so the article sits higher on phones.', 'infinity'),
+            'default'     => 0,
+            'sanitize'    => 'absint',
+            'type'        => 'checkbox',
         ),
         'infinity_hero_holdout' => array(
             'label'       => esc_html__('Hero experiment: holdout %', 'infinity'),

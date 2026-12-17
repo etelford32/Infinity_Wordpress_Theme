@@ -1,13 +1,13 @@
 <?php
 /**
- * Front Page — content-first homepage
+ * Front Page — writing first, projects second
  *
- * Server-rendered for SEO. Surfaces the site's real content pillars
- * (health & anatomy, science, travel) plus the three showcased
- * destinations: Explore the Universe 2175 (Steam), Parker's Physics
- * (the interactive sandbox), and Telford Landscaping.
+ * One path for a new reader: who Elliot is (one line), one lead article
+ * he chose, a short mixed list of recent writing, the five topics, then
+ * the projects once as a compact list. The subscribe band follows from
+ * footer.php. Server-rendered for SEO.
  *
- * Section categories are configurable under
+ * Lead article, intro line, wordmark and topic categories are set under
  * Appearance → Customize → Homepage Content.
  *
  * @package Infinity
@@ -17,61 +17,83 @@
 get_header();
 
 $property_urls   = infinity_property_urls();
-$steam_url       = $property_urls['steam'];
 $etu_site_url    = $property_urls['etu'];
 $parkers_url     = $property_urls['parkers'];
 $landscaping_url = $property_urls['landscaping'];
-$steam_label     = get_option('infinity_steam_label', 'Explore the Universe');
 
-/*
- * ETU marketing art: a Customizer-uploaded image (infinity_etu_band_art)
- * wins; otherwise the official MEGABOT key art bundled with the theme.
- * The Steam CDN header and the old generic key art are no longer used,
- * so what shows is always the game's own marketing art. The app window
- * shows a screenshot of the game's site, like the other two windows.
- */
-$infinity_etu_art   = infinity_etu_hub_art();
-$infinity_etu_chain = array(INFINITY_URI . '/assets/img/etu-key-art.jpg');
-$infinity_etu_onerror = "var q=(this.dataset.alt||'').split('|').filter(Boolean);if(q.length){this.dataset.alt=q.slice(1).join('|');this.src=q[0];}else{this.remove();}";
-$infinity_etu_video   = infinity_etu_video_url();
-
-/*
- * The free demo is the game's front door. Once the release moment has
- * passed it links straight to the demo; before that it links to the
- * demo-day sign-up. The hero card stacks the demo link, the Steam
- * wishlist and the game's site, in that order of emphasis.
- */
 $infinity_demo_live = infinity_etu_demo_live();
 $infinity_demo_path = $infinity_demo_live ? 'demo' : 'login?mode=signup&redirect=%2Fdemo';
-$infinity_demo_host = preg_replace('#^https?://(www\.)?#', '', untrailingslashit($etu_site_url));
 
 /*
- * The five newest articles. The newest leads the page in the hero,
- * above the fold, and all five are listed in the Latest section right
- * beneath it. Sticky posts are ignored here so "latest" always means
- * the most recent; a sticky or hand-picked post gets the Featured
- * slot further down instead.
+ * The lead article is chosen on purpose: the Customizer's lead post ID,
+ * else the newest sticky post, else the newest article.
  */
+$infinity_lead_id = (int) get_option('infinity_featured_post_id', 0);
+if (!$infinity_lead_id || 'publish' !== get_post_status($infinity_lead_id)) {
+    $infinity_sticky  = array_map('intval', (array) get_option('sticky_posts', array()));
+    $infinity_lead_id = 0;
+    if ($infinity_sticky) {
+        $infinity_s = get_posts(array('post__in' => $infinity_sticky, 'posts_per_page' => 1, 'ignore_sticky_posts' => true, 'fields' => 'ids'));
+        $infinity_lead_id = $infinity_s ? (int) $infinity_s[0] : 0;
+    }
+}
 $infinity_lead_query = new WP_Query(array(
     'post_type'           => 'post',
-    'posts_per_page'      => 6,
+    'posts_per_page'      => 1,
     'ignore_sticky_posts' => true,
     'no_found_rows'       => true,
+    'post__in'            => $infinity_lead_id ? array($infinity_lead_id) : array(),
 ));
 $infinity_lead_ids = array_map('intval', wp_list_pluck($infinity_lead_query->posts, 'ID'));
 // The lead article's pillar grades the black hole's palette
 $infinity_lead_pillar = $infinity_lead_ids ? infinity_post_pillar($infinity_lead_ids[0]) : '';
+
+/*
+ * Recent writing: the newest posts after the lead, at most two per
+ * topic, so one busy topic (a game devlog run) can't fill the list.
+ */
+$infinity_recent      = array();
+$infinity_topic_count = array();
+$infinity_pool        = get_posts(array(
+    'post_type'           => 'post',
+    'posts_per_page'      => 24,
+    'ignore_sticky_posts' => true,
+    'post__not_in'        => $infinity_lead_ids,
+    'no_found_rows'       => true,
+));
+foreach ($infinity_pool as $infinity_p) {
+    $infinity_t = infinity_post_topic($infinity_p);
+    $infinity_k = $infinity_t ? $infinity_t : 'other';
+    if (($infinity_topic_count[$infinity_k] ?? 0) >= 2) {
+        continue;
+    }
+    $infinity_topic_count[$infinity_k] = ($infinity_topic_count[$infinity_k] ?? 0) + 1;
+    $infinity_recent[] = array($infinity_p, $infinity_t);
+    if (count($infinity_recent) >= 5) {
+        break;
+    }
+}
+
+$infinity_intro = trim((string) get_option('infinity_home_intro', ''));
+if ('' === $infinity_intro) {
+    $infinity_intro = get_bloginfo('description');
+}
+$infinity_show_wordmark = (bool) get_option('infinity_home_wordmark', 0);
+$infinity_h1_name = apply_filters('infinity_home_h1', 0 === stripos(str_replace(' ', '', get_bloginfo('name')), 'elliottelford') ? 'Elliot Telford' : get_bloginfo('name'));
+$infinity_posts_page = (int) get_option('page_for_posts');
+$infinity_all_url    = $infinity_posts_page ? get_permalink($infinity_posts_page) : add_query_arg('s', '', home_url('/'));
 ?>
 
-<div class="front-page">
+<div class="front-page front-page-reading">
 
-    <!-- ================= Hero: black hole ================= -->
+    <!-- ================= Hero: who, then the lead article ================= -->
     <section class="fp-hero fp-hero-blackhole">
         <canvas id="fp-blackhole" aria-hidden="true" data-bh-holdout="<?php echo (int) get_option('infinity_hero_holdout', 0); ?>"<?php if ($infinity_lead_pillar) : ?> data-bh-tint="<?php echo esc_attr($infinity_lead_pillar); ?>"<?php endif; ?>></canvas>
         <p class="screen-reader-text" aria-live="polite" data-bh-live data-msg="<?php esc_attr_e("Accretion flare: the black hole is feeding.", 'infinity'); ?>"></p>
         <div class="container">
-            <div class="fp-hero-inner">
+            <div class="fp-hero-inner fp-hero-single">
                 <div class="fp-hero-copy">
+                    <?php if ($infinity_show_wordmark) : ?>
                     <?php
                     // Display wordmark: capitalize the inner T. Rendered as
                     // layered SVG text: giant soft shadow, dark extrusion,
@@ -135,26 +157,23 @@ $infinity_lead_pillar = $infinity_lead_ids ? infinity_post_pillar($infinity_lead
                             </g>
                         </svg>
                     </h1>
-                    <p class="fp-hero-tagline">
-                        <?php
-                        $tagline = get_bloginfo('description');
-                        echo esc_html($tagline ? $tagline : __('Anatomy, science, and stories from the field — plus a universe to explore.', 'infinity'));
-                        ?>
-                    </p>
+
+                    <?php else : ?>
+                        <h1 class="fp-hero-name"><?php echo esc_html($infinity_h1_name); ?></h1>
+                    <?php endif; ?>
+                    <?php if ($infinity_intro) : ?>
+                        <p class="fp-hero-intro"><?php echo esc_html($infinity_intro); ?></p>
+                    <?php endif; ?>
                     <?php if ($infinity_lead_query->have_posts()) : ?>
                         <?php
                         $infinity_lead_query->the_post();
-                        $infinity_lead_age  = time() - (int) get_post_time('U', true);
-                        $infinity_lead_new  = $infinity_lead_age < 7 * DAY_IN_SECONDS;
-                        $infinity_lead_cats = get_the_category();
-                        $infinity_lead_min  = infinity_reading_minutes(get_post());
+                        $infinity_lead_min   = infinity_reading_minutes(get_post());
+                        $infinity_lead_topic = infinity_post_topic();
                         ?>
                         <article class="fp-lead<?php echo has_post_thumbnail() ? ' fp-lead-has-media' : ''; ?>" aria-labelledby="fp-lead-title" data-bh-stir>
                             <?php if (has_post_thumbnail()) : ?>
                                 <a class="fp-lead-media" href="<?php the_permalink(); ?>" aria-hidden="true" tabindex="-1">
                                     <?php
-                                    // The hero image is the LCP candidate now,
-                                    // so it loads eagerly and at high priority
                                     the_post_thumbnail('medium_large', array(
                                         'loading'       => 'eager',
                                         'decoding'      => 'async',
@@ -166,12 +185,9 @@ $infinity_lead_pillar = $infinity_lead_ids ? infinity_post_pillar($infinity_lead
                             <?php endif; ?>
                             <div class="fp-lead-body">
                                 <p class="fp-lead-meta">
-                                    <span class="fp-lead-badge<?php echo $infinity_lead_new ? ' is-new' : ''; ?>">
-                                        <span class="fp-lead-dot" aria-hidden="true"></span>
-                                        <?php echo $infinity_lead_new ? esc_html__('New article', 'infinity') : esc_html__('Latest article', 'infinity'); ?>
-                                    </span>
-                                    <?php if ($infinity_lead_cats) : ?>
-                                        <a class="fp-lead-cat" href="<?php echo esc_url(get_category_link($infinity_lead_cats[0])); ?>"><?php echo esc_html($infinity_lead_cats[0]->name); ?></a>
+                                    <span class="fp-lead-badge"><span class="fp-lead-dot" aria-hidden="true"></span><?php esc_html_e('Start here', 'infinity'); ?></span>
+                                    <?php if ($infinity_lead_topic && infinity_topic_url($infinity_lead_topic)) : ?>
+                                        <a class="fp-lead-cat" href="<?php echo esc_url(infinity_topic_url($infinity_lead_topic)); ?>"><?php echo esc_html(infinity_topic_title($infinity_lead_topic)); ?></a>
                                     <?php endif; ?>
                                 </p>
                                 <h2 class="fp-lead-title" id="fp-lead-title">
@@ -179,8 +195,6 @@ $infinity_lead_pillar = $infinity_lead_ids ? infinity_post_pillar($infinity_lead
                                 </h2>
                                 <p class="fp-lead-excerpt"><?php echo esc_html(wp_trim_words(get_the_excerpt(), 28, '…')); ?></p>
                                 <p class="fp-lead-foot">
-                                    <time datetime="<?php echo esc_attr(get_the_date('c')); ?>"><?php echo esc_html(get_the_date()); ?></time>
-                                    <span aria-hidden="true">&middot;</span>
                                     <span>
                                         <?php
                                         /* translators: %s: estimated reading time in minutes */
@@ -191,18 +205,8 @@ $infinity_lead_pillar = $infinity_lead_ids ? infinity_post_pillar($infinity_lead
                                 </p>
                             </div>
                         </article>
-
                         <?php wp_reset_postdata(); ?>
                     <?php endif; ?>
-
-                    <nav class="fp-pillar-nav" aria-label="<?php esc_attr_e('Site sections', 'infinity'); ?>">
-                        <a href="#health-anatomy"><?php esc_html_e('Health & Anatomy', 'infinity'); ?></a>
-                        <a href="#space-simulations"><?php esc_html_e('Space & Simulations', 'infinity'); ?></a>
-                        <a href="#mind-philosophy"><?php esc_html_e('Mind & Philosophy', 'infinity'); ?></a>
-                        <a href="#travel"><?php esc_html_e('Travel & Experiences', 'infinity'); ?></a>
-                        <a href="#explore-the-universe"><?php esc_html_e('The Game', 'infinity'); ?></a>
-                        <a href="#landscaping"><?php esc_html_e('Landscaping', 'infinity'); ?></a>
-                    </nav>
                     <?php
                     // Keyboard / screen-reader route to the backdrop's
                     // click-to-feed. Revealed by blackhole.js only when
@@ -213,464 +217,84 @@ $infinity_lead_pillar = $infinity_lead_ids ? infinity_post_pillar($infinity_lead
                         <?php esc_html_e('Feed the black hole', 'infinity'); ?>
                     </button>
                 </div>
-
-                <aside class="hero-demo-card<?php echo $infinity_demo_live ? ' is-live' : ''; ?>" aria-labelledby="hero-demo-title">
-                    <a class="hero-demo-art" href="<?php echo esc_url(infinity_etu_site_link($infinity_demo_path, 'home_hero_demo', 'art')); ?>" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"<?php infinity_project_attrs('etu', 'home_hero_demo', 'art'); ?>>
-                        <img src="<?php echo esc_url(infinity_etu_hub_art()); ?>" alt="" width="1122" height="760" loading="eager" decoding="async">
-                        <span class="hero-demo-play" aria-hidden="true"></span>
-                    </a>
-                    <div class="hero-demo-body">
-                        <p class="hero-demo-status">
-                            <span class="hero-demo-dot" aria-hidden="true"></span>
-                            <?php
-                            echo $infinity_demo_live
-                                ? esc_html__('Free demo · live now', 'infinity')
-                                : esc_html(sprintf(__('Free demo · %s', 'infinity'), infinity_etu_demo_date('M j')));
-                            ?>
-                        </p>
-                        <p class="hero-demo-title" id="hero-demo-title"><?php esc_html_e('Explore the Universe 2175', 'infinity'); ?></p>
-                        <a class="hero-demo-link" href="<?php echo esc_url(infinity_etu_site_link($infinity_demo_path, 'home_hero_demo', 'demo')); ?>" target="_blank" rel="noopener"<?php infinity_project_attrs('etu', 'home_hero_demo', 'demo'); ?>>
-                            <span class="hero-demo-link-label"><?php echo $infinity_demo_live ? esc_html__('Play the free demo', 'infinity') : esc_html__('Sign up for demo day', 'infinity'); ?> <span aria-hidden="true">&rarr;</span></span>
-                            <span class="hero-demo-link-url"><?php echo esc_html($infinity_demo_host . ($infinity_demo_live ? '/demo' : '')); ?></span>
-                        </a>
-                        <div class="hero-demo-wishlist">
-                            <?php infinity_etu_wishlist_cta(array('size' => 'md', 'campaign' => 'homepage_hero')); ?>
-                        </div>
-                        <a class="hero-demo-site" href="<?php echo esc_url(infinity_project_href($etu_site_url, 'home_hero_demo', 'website')); ?>" target="_blank" rel="noopener"<?php infinity_project_attrs('etu', 'home_hero_demo', 'website'); ?>>
-                            <?php printf(esc_html__('Visit %s', 'infinity'), esc_html($infinity_demo_host)); ?> <span aria-hidden="true">&rarr;</span>
-                        </a>
-                    </div>
-                </aside>
             </div>
         </div>
     </section>
 
-    <!-- ================= Latest articles ================= -->
-    <?php if ($infinity_lead_query->post_count > 1) : $infinity_lead_query->rewind_posts(); ?>
-    <section class="fp-section fp-latest" id="latest" aria-labelledby="fp-latest-heading">
-        <div class="container">
-            <header class="fp-section-header">
-                <div>
-                    <p class="fp-kicker"><?php esc_html_e('Fresh off the press', 'infinity'); ?></p>
-                    <h2 class="fp-section-title" id="fp-latest-heading"><?php esc_html_e('More new articles', 'infinity'); ?></h2>
-                </div>
-                <a class="fp-section-all" href="<?php echo esc_url(get_permalink(get_option('page_for_posts')) ?: home_url('/blog/')); ?>">
-                    <?php esc_html_e('All posts', 'infinity'); ?> &rarr;
-                </a>
-            </header>
-            <ol class="fp-latest-grid">
-                <?php
-                $infinity_li = 0;
-                // The hero already features the newest article
-                $infinity_lead_query->the_post();
-                while ($infinity_lead_query->have_posts()) :
-                    $infinity_lead_query->the_post();
-                    $infinity_li++;
+    <!-- ================= Recent writing ================= -->
+    <?php if ($infinity_recent) : ?>
+    <section class="fp-section fp-recent" id="latest" aria-labelledby="fp-recent-heading">
+        <div class="container fp-narrow">
+            <h2 class="fp-small-heading" id="fp-recent-heading"><?php esc_html_e('Recent writing', 'infinity'); ?></h2>
+            <ul class="fp-recent-list">
+                <?php foreach ($infinity_recent as $infinity_r) :
+                    list($infinity_rp, $infinity_rt) = $infinity_r;
                 ?>
-                    <li class="fp-latest-item<?php echo 1 === $infinity_li ? ' is-first' : ''; ?>">
-                        <?php infinity_fp_story_card($infinity_li); ?>
+                    <li class="fp-recent-item">
+                        <a class="fp-recent-link" href="<?php echo esc_url(get_permalink($infinity_rp)); ?>">
+                            <span class="fp-recent-title"><?php echo esc_html(get_the_title($infinity_rp)); ?></span>
+                            <span class="fp-recent-meta">
+                                <?php if ($infinity_rt) : ?><span class="fp-recent-topic"><?php echo esc_html(infinity_topic_title($infinity_rt)); ?></span><?php endif; ?>
+                                <time datetime="<?php echo esc_attr(get_the_date('c', $infinity_rp)); ?>"><?php echo esc_html(get_the_date('M j, Y', $infinity_rp)); ?></time>
+                            </span>
+                        </a>
                     </li>
-                <?php endwhile; wp_reset_postdata(); ?>
-            </ol>
+                <?php endforeach; ?>
+            </ul>
+            <a class="fp-section-all" href="<?php echo esc_url($infinity_all_url); ?>"><?php esc_html_e('All writing', 'infinity'); ?> &rarr;</a>
         </div>
     </section>
     <?php endif; ?>
 
-    <!-- ================= Application windows ================= -->
+    <!-- ================= Topics ================= -->
     <?php
-    $infinity_hub_etu = infinity_etu_hub_url();
-    $infinity_hub_pp  = infinity_parkers_hub_url();
-    $infinity_apps    = array(
-        array(
-            'key'     => 'etu',
-            'url'     => $etu_site_url,
-            'kicker'  => __('Space action-RPG', 'infinity'),
-            'name'    => __('Explore the Universe 2175', 'infinity'),
-            'desc'    => __('Quests, bosses, black holes and solar storms in an open galaxy, with Cyl, a crystal AI who learns who you are. Solo or co-op for four.', 'infinity'),
-            'badge'   => $infinity_demo_live ? __('Demo live', 'infinity') : __('Demo soon', 'infinity'),
-            'cta'     => $infinity_demo_live ? __('Play the free demo', 'infinity') : __('Sign up for demo day', 'infinity'),
-            'cta_url' => infinity_etu_site_link($infinity_demo_path, 'home_apps', 'demo'),
-            // Without the game page, the second button is the Steam wishlist
-            'alt'     => $infinity_hub_etu ? __('Trailer & factions', 'infinity') : __('Wishlist on Steam', 'infinity'),
-            'alt_url' => $infinity_hub_etu ? $infinity_hub_etu : $property_urls['steam'],
-            'mono'    => '2175',
-            'art'     => infinity_property_preview_url('etu'),
-        ),
-        array(
-            'key'     => 'parkers',
-            'url'     => $parkers_url,
-            'kicker'  => __('Real-time physics', 'infinity'),
-            'name'    => __("Parker's Physics", 'infinity'),
-            'desc'    => __('Fly to Mars, chase a solar storm, spin the real Earth: 70 live simulations on real NASA and NOAA data, free in your browser.', 'infinity'),
-            'badge'   => __('Live', 'infinity'),
-            'cta'     => __('Launch a free simulation', 'infinity'),
-            'cta_url' => infinity_project_href($parkers_url, 'home_apps', 'primary'),
-            'alt'     => __('All simulations', 'infinity'),
-            'alt_url' => $infinity_hub_pp ?: home_url('/simulations/'),
-            'mono'    => 'PP',
-            'art'     => infinity_property_preview_url('parkers'),
-            'art_dark'=> infinity_property_preview_url('parkers', 'dark'),
-        ),
-        array(
-            'key'     => 'landscaping',
-            'url'     => $landscaping_url,
-            'kicker'  => __('Design-build', 'infinity'),
-            'name'    => __('Telford Landscaping', 'infinity'),
-            'desc'    => __('Estate landscapes built by hand in the Sacramento foothills: fire-wise, water-smart and native, with a design tool that shows your yard in 2055.', 'infinity'),
-            'badge'   => '',
-            'cta'     => __('Get my free consultation', 'infinity'),
-            'cta_url' => infinity_project_href(trailingslashit($landscaping_url) . '#contact', 'home_apps', 'primary'),
-            'alt'     => __('Try the design tool', 'infinity'),
-            'alt_url' => infinity_project_href(trailingslashit($landscaping_url) . 'app', 'home_apps', 'design_tool'),
-            'mono'    => 'TL',
-            'art'     => infinity_property_preview_url('landscaping'),
-        ),
-    );
-    ?>
-    <section class="fp-section fp-apps" aria-labelledby="fp-apps-heading">
-        <div class="container">
-            <header class="fp-section-header">
-                <div>
-                    <p class="fp-kicker"><?php esc_html_e('Built by Elliot', 'infinity'); ?></p>
-                    <h2 class="fp-section-title" id="fp-apps-heading"><?php esc_html_e('Things I’ve built', 'infinity'); ?></h2>
-                    <p class="fp-section-intro"><?php esc_html_e('A space game, a physics lab and a landscape studio.', 'infinity'); ?></p>
-                </div>
-            </header>
-            <div class="app-windows">
-                <?php foreach ($infinity_apps as $infinity_app) :
-                    $infinity_logo = infinity_property_logo_url($infinity_app['key'], $infinity_app['url']);
-                    $infinity_host = preg_replace('#^https?://(www\.)?#', '', untrailingslashit($infinity_app['url']));
-                ?>
-                <article class="app-window app-window-<?php echo esc_attr($infinity_app['key']); ?> property-card-<?php echo esc_attr($infinity_app['key']); ?>" aria-labelledby="app-<?php echo esc_attr($infinity_app['key']); ?>-name">
-                    <div class="app-window-bar" aria-hidden="true">
-                        <span class="app-window-dots"><i></i><i></i><i></i></span>
-                        <span class="app-window-url"><?php echo esc_html($infinity_host); ?></span>
-                        <?php if ($infinity_app['badge']) : ?>
-                            <span class="app-window-badge"><?php echo esc_html($infinity_app['badge']); ?></span>
-                        <?php endif; ?>
-                    </div>
-                    <a class="app-window-screen<?php echo $infinity_app['art'] ? ' has-shot' : ' is-panel'; ?>" href="<?php echo esc_url(infinity_project_href($infinity_app['url'], 'home_apps', 'screen')); ?>" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"<?php infinity_project_attrs($infinity_app['key'], 'home_apps', 'screen'); ?>>
-                        <?php if ($infinity_app['art']) :
-                            // A dark capture, when there is one, follows this site's
-                            // dark mode; only the visible one ever downloads
-                            $infinity_dark = !empty($infinity_app['art_dark']) && $infinity_app['art_dark'] !== $infinity_app['art'];
-                            $infinity_fail = "this.closest('.app-window-screen').classList.replace('has-shot','is-panel');this.remove();";
-                        ?>
-                            <img class="app-window-shot<?php echo $infinity_dark ? ' app-window-shot-light' : ''; ?>" src="<?php echo esc_url($infinity_app['art']); ?>" alt="" width="1280" height="800" loading="lazy" decoding="async" onerror="<?php echo esc_attr($infinity_fail); ?>">
-                            <?php if ($infinity_dark) : ?>
-                                <img class="app-window-shot app-window-shot-dark" src="<?php echo esc_url($infinity_app['art_dark']); ?>" alt="" width="1280" height="800" loading="lazy" decoding="async" onerror="<?php echo esc_attr($infinity_fail); ?>">
-                            <?php endif; ?>
-                        <?php endif; ?>
-                        <span class="app-window-panel" aria-hidden="true">
-                            <?php if ($infinity_logo) : ?>
-                                <img class="app-window-panel-logo" src="<?php echo esc_url($infinity_logo); ?>" alt="" loading="lazy" decoding="async" onerror="this.remove();">
-                                <?php endif; ?>
-                                <span class="app-window-panel-mono"><?php echo esc_html($infinity_app['mono']); ?></span>
-                                <span class="app-window-panel-host"><?php echo esc_html($infinity_host); ?></span>
-                            </span>
-                    </a>
-                    <div class="app-window-body">
-                        <p class="property-card-kicker"><?php echo esc_html($infinity_app['kicker']); ?></p>
-                        <h3 class="app-window-name" id="app-<?php echo esc_attr($infinity_app['key']); ?>-name"><?php echo esc_html($infinity_app['name']); ?></h3>
-                        <p class="app-window-desc"><?php echo esc_html($infinity_app['desc']); ?></p>
-                        <div class="app-window-actions">
-                            <a class="app-window-cta" href="<?php echo esc_url($infinity_app['cta_url']); ?>" target="_blank" rel="noopener"<?php infinity_project_attrs($infinity_app['key'], 'home_apps', 'etu' === $infinity_app['key'] ? 'demo' : 'primary'); ?>>
-                                <?php echo esc_html($infinity_app['cta']); ?> <span class="app-window-cta-arrow" aria-hidden="true">&rarr;</span>
-                            </a>
-                            <?php if ($infinity_app['alt'] && $infinity_app['alt_url']) : ?>
-                                <?php $infinity_alt_ext = wp_parse_url($infinity_app['alt_url'], PHP_URL_HOST) !== wp_parse_url(home_url(), PHP_URL_HOST); ?>
-                                <a class="app-window-alt" href="<?php echo esc_url($infinity_app['alt_url']); ?>"<?php if ($infinity_alt_ext) : ?> target="_blank" rel="noopener"<?php infinity_project_attrs($infinity_app['key'], 'home_apps', 'secondary'); ?><?php endif; ?>><?php echo esc_html($infinity_app['alt']); ?></a>
-                            <?php endif; ?>
-                        </div>
-                    </div>
-                </article>
-                <?php endforeach; ?>
-            </div>
-        </div>
-    </section>
-
-    <!-- ================= Featured article ================= -->
-    <?php
-    /*
-     * The hero already carries the newest posts, so this slot is only
-     * for something chosen on purpose: the Customizer's Featured Post
-     * ID, else the newest sticky post. Neither may repeat a hero post,
-     * and with neither set the section is skipped entirely.
-     */
-    $infinity_shown_ids = $infinity_lead_ids;
-    $featured_id        = (int) get_option('infinity_featured_post_id', 0);
-    $featured_pick      = array();
-    if ($featured_id && !in_array($featured_id, $infinity_lead_ids, true)) {
-        $featured_pick = array($featured_id);
-    } elseif (!$featured_id) {
-        $featured_pick = array_values(array_diff(array_map('intval', (array) get_option('sticky_posts', array())), $infinity_lead_ids));
-    }
-    $featured_query = new WP_Query(array(
-        'post_type'           => 'post',
-        'posts_per_page'      => 1,
-        'ignore_sticky_posts' => true,
-        'no_found_rows'       => true,
-        // array(0) matches nothing, so an empty pick renders no section
-        'post__in'            => $featured_pick ? $featured_pick : array(0),
-        'orderby'             => $featured_id ? 'post__in' : 'date',
-    ));
-    if ($featured_query->have_posts()) :
-        while ($featured_query->have_posts()) : $featured_query->the_post();
-            $infinity_shown_ids[] = get_the_ID();
-    ?>
-    <section class="fp-section fp-featured" aria-labelledby="fp-featured-heading">
-        <div class="container">
-            <p class="fp-kicker" id="fp-featured-heading"><?php esc_html_e('Featured', 'infinity'); ?></p>
-            <article class="fp-featured-card">
-                <?php if (has_post_thumbnail()) : ?>
-                    <a class="fp-featured-media" href="<?php the_permalink(); ?>" aria-hidden="true" tabindex="-1">
-                        <?php the_post_thumbnail('large', array('loading' => 'lazy', 'decoding' => 'async')); ?>
-                    </a>
-                <?php endif; ?>
-                <div class="fp-featured-body">
-                    <?php $cats = get_the_category(); if ($cats) : ?>
-                        <a class="fp-card-cat" href="<?php echo esc_url(get_category_link($cats[0])); ?>">
-                            <?php echo esc_html($cats[0]->name); ?>
-                        </a>
-                    <?php endif; ?>
-                    <h2 class="fp-featured-title">
-                        <a href="<?php the_permalink(); ?>"><?php the_title(); ?></a>
-                    </h2>
-                    <p class="fp-featured-excerpt"><?php echo esc_html(wp_trim_words(get_the_excerpt(), 40)); ?></p>
-                    <a class="fp-readmore" href="<?php the_permalink(); ?>">
-                        <?php esc_html_e('Read the article', 'infinity'); ?> &rarr;
-                    </a>
-                </div>
-            </article>
-        </div>
-    </section>
-    <?php
-        endwhile;
-        wp_reset_postdata();
-    endif;
-    ?>
-
-    <!-- ================= Content pillars ================= -->
-    <?php
-    $pillars = array(
-        array(
-            'id'     => 'health-anatomy',
-            'rotate' => false,
-            'title'  => __('Health & Anatomy', 'infinity'),
-            'intro'  => __('Osteology, nutrition, and how the human body is put together.', 'infinity'),
-            'slugs'  => get_option('infinity_pillar_health_slugs', 'anatomy,osteology,health,nutrition,fitness,medicine,wellness,body'),
-            'count'  => 4,
-        ),
-        array(
-            'id'     => 'space-simulations',
-            'rotate' => false,
-            'title'  => __('Space & Simulations', 'infinity'),
-            'intro'  => __('Black holes, orbital mechanics, and simulations you can run yourself.', 'infinity'),
-            'slugs'  => get_option('infinity_pillar_space_slugs', 'space,astronomy,astrophysics,simulations,physics,cosmos,universe,satellites,black-holes'),
-            'count'  => 3,
-        ),
-        array(
-            'id'     => 'mind-philosophy',
-            'rotate' => true,
-            'title'  => __('Mind & Philosophy', 'infinity'),
-            'intro'  => __('Eastern philosophy, contemplative practice, and the big questions.', 'infinity'),
-            'slugs'  => get_option('infinity_pillar_mind_slugs', 'philosophy,religion,buddhism,hinduism,yoga,mind,meditation,spirituality,psychology'),
-            'count'  => 3,
-        ),
-        array(
-            'id'     => 'science',
-            'rotate' => true,
-            'title'  => __('Science & Discovery', 'infinity'),
-            'intro'  => __('Recent research, big ideas, and the occasional world-eating fungus.', 'infinity'),
-            'slugs'  => get_option('infinity_pillar_science_slugs', 'science,biology,nature,technology,research,mushrooms,fungi,discovery'),
-            'count'  => 3,
-        ),
-        array(
-            'id'     => 'travel',
-            'rotate' => true,
-            'title'  => __('Travel & Experiences', 'infinity'),
-            'intro'  => __('Field notes, journeys, and stories from the road.', 'infinity'),
-            'slugs'  => get_option('infinity_pillar_travel_slugs', 'travel,experiences,adventures,journeys,field-notes,life,blog'),
-            'count'  => 3,
-        ),
-    );
-
-    foreach ($pillars as $pillar) :
-        $pillar_query = infinity_fp_query($pillar['slugs'], $pillar['count'], $infinity_shown_ids, !empty($pillar['rotate']));
-        if (!$pillar_query->have_posts()) {
-            continue;
+    $infinity_topic_links = array();
+    foreach (array_keys(infinity_topics()) as $infinity_tk) {
+        $infinity_tu = infinity_topic_url($infinity_tk);
+        if ($infinity_tu) {
+            $infinity_topic_links[$infinity_tk] = $infinity_tu;
         }
-        $pillar_link = infinity_fp_first_category_link($pillar['slugs']);
+    }
+    if ($infinity_topic_links) :
     ?>
-    <section class="fp-section" id="<?php echo esc_attr($pillar['id']); ?>" aria-labelledby="<?php echo esc_attr($pillar['id']); ?>-heading">
-        <div class="container">
-            <header class="fp-section-header">
-                <div>
-                    <h2 class="fp-section-title" id="<?php echo esc_attr($pillar['id']); ?>-heading"><?php echo esc_html($pillar['title']); ?></h2>
-                    <p class="fp-section-intro"><?php echo esc_html($pillar['intro']); ?></p>
-                </div>
-                <?php if ($pillar_link) : ?>
-                    <a class="fp-section-all" href="<?php echo esc_url($pillar_link); ?>">
-                        <?php
-                        /* translators: %s: topic name, e.g. Health & Anatomy */
-                        printf(esc_html__('All %s articles', 'infinity'), esc_html($pillar['title']));
-                        ?> &rarr;
-                    </a>
-                <?php endif; ?>
-            </header>
-            <ul class="fp-topic-grid<?php echo $pillar_query->post_count >= 4 ? ' fp-topic-grid-4' : ''; ?>">
-                <?php while ($pillar_query->have_posts()) : $pillar_query->the_post(); $infinity_shown_ids[] = get_the_ID(); ?>
-                    <li class="fp-topic-item"><?php infinity_fp_story_card(); ?></li>
-                <?php endwhile; wp_reset_postdata(); ?>
+    <section class="fp-section fp-topics" aria-labelledby="fp-topics-heading">
+        <div class="container fp-narrow">
+            <h2 class="fp-small-heading" id="fp-topics-heading"><?php esc_html_e('Topics', 'infinity'); ?></h2>
+            <nav class="fp-topic-chips" aria-labelledby="fp-topics-heading">
+                <?php foreach ($infinity_topic_links as $infinity_tk => $infinity_tu) : ?>
+                    <a class="fp-topic-chip" href="<?php echo esc_url($infinity_tu); ?>"><?php echo esc_html(infinity_topic_title($infinity_tk)); ?></a>
+                <?php endforeach; ?>
+            </nav>
+        </div>
+    </section>
+    <?php endif; ?>
+
+    <!-- ================= Projects, once ================= -->
+    <?php
+    $infinity_projects = array(
+        array('parkers', $parkers_url, __("Parker's Physics", 'infinity'), __('Live space-weather and Earth simulations in your browser', 'infinity'), 'primary'),
+        array('etu', infinity_etu_site_link($infinity_demo_path, 'home_apps', 'demo'), __('Explore the Universe 2175', 'infinity'), $infinity_demo_live ? __('My space game: free demo out now', 'infinity') : __('My space game: demo coming soon', 'infinity'), 'demo'),
+        array('landscaping', $landscaping_url, __('Telford Landscaping', 'infinity'), __('Design-build landscaping in the Sacramento foothills', 'infinity'), 'primary'),
+    );
+    ?>
+    <section class="fp-section fp-projects" id="projects" aria-labelledby="fp-projects-heading">
+        <div class="container fp-narrow">
+            <h2 class="fp-small-heading" id="fp-projects-heading"><?php esc_html_e('Things I’ve built', 'infinity'); ?></h2>
+            <ul class="fp-project-list">
+                <?php foreach ($infinity_projects as $infinity_pj) :
+                    list($infinity_pk, $infinity_pu, $infinity_pn, $infinity_pd, $infinity_pc) = $infinity_pj;
+                    $infinity_href = 'etu' === $infinity_pk ? $infinity_pu : infinity_project_href($infinity_pu, 'home_apps', $infinity_pc);
+                ?>
+                    <li class="fp-project-item" data-project-block="<?php echo esc_attr($infinity_pk); ?>">
+                        <a class="fp-project-link" href="<?php echo esc_url($infinity_href); ?>" target="_blank" rel="noopener"<?php infinity_project_attrs($infinity_pk, 'home_apps', $infinity_pc); ?>>
+                            <span class="fp-project-text"><strong><?php echo esc_html($infinity_pn); ?></strong><span><?php echo esc_html($infinity_pd); ?></span></span>
+                            <span class="fp-project-arrow" aria-hidden="true">&rarr;</span>
+                        </a>
+                    </li>
+                <?php endforeach; ?>
             </ul>
         </div>
     </section>
-    <?php endforeach; ?>
-
-    <!-- ================= Explore the Universe 2175 ================= -->
-    <section class="fp-section fp-band fp-band-steam" id="explore-the-universe" aria-labelledby="fp-steam-heading">
-        <div class="container">
-            <div class="fp-band-inner">
-                <div class="fp-band-media<?php echo $infinity_etu_video ? ' fp-band-media-video' : ''; ?>">
-                    <?php if ($infinity_etu_video) : ?>
-                        <video
-                            class="fp-etu-video"
-                            muted
-                            loop
-                            playsinline
-                            preload="none"
-                            data-preload="metadata"
-                            data-lazy-video
-                            data-poster="<?php echo esc_url($infinity_etu_art); ?>"
-                            aria-label="<?php echo esc_attr(sprintf(__('%s teaser video', 'infinity'), $steam_label)); ?>"
-                        >
-                            <source src="<?php echo esc_url($infinity_etu_video); ?>" type="video/mp4">
-                        </video>
-                        <span class="fp-video-badge" aria-hidden="true">&#9654; <?php esc_html_e('Teaser', 'infinity'); ?></span>
-                    <?php else : ?>
-                        <img
-                            src="<?php echo esc_url($infinity_etu_art); ?>"
-                            data-alt="<?php echo esc_attr(implode('|', $infinity_etu_chain)); ?>"
-                            alt="<?php echo esc_attr(sprintf(__('%s key art', 'infinity'), $steam_label)); ?>"
-                            loading="lazy"
-                            decoding="async"
-                            onerror="<?php echo esc_attr($infinity_etu_onerror); ?>"
-                        >
-                    <?php endif; ?>
-                </div>
-                <div class="fp-band-copy">
-                    <p class="fp-kicker"><?php esc_html_e('Now on Steam', 'infinity'); ?></p>
-                    <h2 class="fp-section-title" id="fp-steam-heading"><?php echo esc_html($steam_label); ?> 2175</h2>
-                    <p class="fp-section-intro">
-                        <?php esc_html_e('Discover new worlds. Chart a course for the unknown. Escape MEGABOT\'s influence and be the hero in a galaxy at war, in a new galaxy every run, built on the same real physics as the simulations on this site. The free demo is out now: fly it, then wishlist it on Steam.', 'infinity'); ?>
-                    </p>
-                    <div class="fp-band-actions">
-                        <?php infinity_etu_wishlist_cta(array('campaign' => 'homepage_band')); ?>
-                        <a class="fp-btn-secondary" href="<?php echo esc_url(infinity_etu_site_link($infinity_demo_path, 'home_etu_band', 'demo')); ?>" target="_blank" rel="noopener"<?php infinity_project_attrs('etu', 'home_etu_band', 'demo'); ?>>
-                            <?php echo $infinity_demo_live ? esc_html__('Play the free demo', 'infinity') : esc_html__('Sign up for demo day', 'infinity'); ?> &rarr;
-                        </a>
-                    </div>
-                    <?php if (infinity_etu_hub_url()) : ?>
-                        <a class="fp-etu-hub-link" href="<?php echo esc_url(infinity_etu_hub_url()); ?>"><?php esc_html_e('Trailer, bosses, factions and the demo countdown: the full game page', 'infinity'); ?> &rarr;</a>
-                    <?php endif; ?>
-                    <p class="fp-steam-hype">
-                        <?php esc_html_e('Every wishlist moves the launch algorithm — if the simulations on this site light you up, this is the button that funds more of them.', 'infinity'); ?>
-                    </p>
-
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- ================= Parker's Physics ================= -->
-    <section class="fp-section fp-band fp-band-sandbox" id="parkers-physics" aria-labelledby="fp-sandbox-heading">
-        <div class="container">
-            <div class="fp-band-inner fp-band-reverse">
-                <div class="fp-band-copy">
-                    <p class="fp-kicker"><?php esc_html_e('The sandbox', 'infinity'); ?></p>
-                    <h2 class="fp-section-title" id="fp-sandbox-heading"><?php esc_html_e("Parker's Physics", 'infinity'); ?></h2>
-                    <p class="fp-section-intro">
-                        <?php esc_html_e('A real-time Earth weather simulation: live cloud layers, precipitation rates, temperature and wind analysis, barometrics, storm fronts, and the aurora itself — with predictive analytics reaching two weeks out. All riding real physics, right in your browser.', 'infinity'); ?>
-                    </p>
-                    <div class="fp-band-actions">
-                        <a class="fp-btn-primary fp-btn-big" href="<?php echo esc_url(infinity_project_href($parkers_url, 'home_parkers_band', 'primary')); ?>" target="_blank" rel="noopener"<?php infinity_project_attrs('parkers', 'home_parkers_band', 'primary'); ?>>
-                            <?php esc_html_e('Explore Earth Weather in Real-Time', 'infinity'); ?> &rarr;
-                        </a>
-                        <a class="fp-btn-secondary fp-btn-big" href="<?php echo esc_url(infinity_parkers_hub_url() ?: home_url('/simulations/')); ?>">
-                            <?php esc_html_e('Browse all the simulations', 'infinity'); ?>
-                        </a>
-                    </div>
-                    <?php infinity_render_feature_grid('parkers', __("Parker's Physics features", 'infinity'), 'home_parkers_band'); ?>
-                </div>
-                <?php $infinity_pp_logo = infinity_parkers_logo_big(); ?>
-                <div class="fp-band-media pp-stage<?php echo $infinity_pp_logo ? '' : ' pp-no-logo'; ?>" aria-hidden="true">
-                    <?php if ($infinity_pp_logo) : ?>
-                        <img class="pp-backdrop" src="<?php echo esc_url($infinity_pp_logo); ?>" alt="" loading="lazy" decoding="async" onerror="this.closest('.pp-stage').classList.add('pp-no-logo'); this.remove();">
-                    <?php endif; ?>
-                    <canvas id="pp-blackhole"></canvas>
-                    <span class="pp-holo-mono">PP</span>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- ================= Telford Landscaping ================= -->
-    <section class="fp-section fp-band fp-band-landscaping" id="landscaping" aria-labelledby="fp-landscaping-heading">
-        <div class="container">
-            <div class="fp-band-inner">
-                <div class="fp-band-copy">
-                    <p class="fp-kicker"><?php esc_html_e('Off screen', 'infinity'); ?></p>
-                    <h2 class="fp-section-title" id="fp-landscaping-heading"><?php esc_html_e('Telford Landscaping', 'infinity'); ?></h2>
-                    <p class="fp-section-intro">
-                        <?php esc_html_e('The analog side of the operation — real dirt, real stone, real results. Project write-ups will land here on the blog.', 'infinity'); ?>
-                    </p>
-                    <div class="fp-band-actions">
-                        <a class="fp-btn-secondary fp-btn-big" href="<?php echo esc_url(infinity_project_href($landscaping_url, 'home_landscaping_band', 'primary')); ?>" target="_blank" rel="noopener"<?php infinity_project_attrs('landscaping', 'home_landscaping_band', 'primary'); ?>>
-                            <?php esc_html_e('Visit TelfordLandscaping.com', 'infinity'); ?> &rarr;
-                        </a>
-                    </div>
-                    <?php infinity_render_feature_grid('landscaping', __('Telford Landscaping features', 'infinity'), 'home_landscaping_band'); ?>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- ================= Category tag globe ================= -->
-    <?php
-    $infinity_globe_cats = get_categories(array(
-        'orderby' => 'count',
-        'order'   => 'DESC',
-        'number'  => 26,
-    ));
-    if (count($infinity_globe_cats) >= 5) :
-        $infinity_total_posts = (int) wp_count_posts()->publish;
-        $infinity_max_count   = max(array_map(function ($c) { return (int) $c->count; }, $infinity_globe_cats));
-    ?>
-    <section class="fp-section fp-tagverse" id="explore-everything" aria-labelledby="fp-tagverse-heading">
-        <div class="container">
-            <header class="fp-section-header fp-tagverse-header">
-                <div>
-                    <p class="fp-kicker"><?php esc_html_e('The archive runs deep', 'infinity'); ?></p>
-                    <h2 class="fp-section-title" id="fp-tagverse-heading"><?php esc_html_e('Browse by topic', 'infinity'); ?></h2>
-                    <p class="fp-section-intro">
-                        <?php printf(esc_html__('%1$s articles across %2$s worlds of interest — grab the cloud, give it a spin, pick a door.', 'infinity'), number_format_i18n($infinity_total_posts), number_format_i18n(count($infinity_globe_cats))); ?>
-                    </p>
-                </div>
-            </header>
-            <div class="tag-globe" id="tag-globe" aria-label="<?php esc_attr_e('Browse categories', 'infinity'); ?>">
-                <?php foreach ($infinity_globe_cats as $infinity_gi => $infinity_gcat) :
-                    $infinity_weight = $infinity_max_count > 0 ? (int) $infinity_gcat->count / $infinity_max_count : 0.5;
-                ?>
-                    <a class="tag-globe-item tag-globe-hue-<?php echo (int) ($infinity_gi % 4); ?>"
-                       style="--w: <?php echo esc_attr(round($infinity_weight, 3)); ?>;"
-                       href="<?php echo esc_url(get_category_link($infinity_gcat)); ?>">
-                        <?php echo esc_html($infinity_gcat->name); ?><span class="tag-globe-count"><?php echo (int) $infinity_gcat->count; ?></span>
-                    </a>
-                <?php endforeach; ?>
-            </div>
-        </div>
-    </section>
-    <?php endif; ?>
 </div>
 
 <?php get_footer(); ?>

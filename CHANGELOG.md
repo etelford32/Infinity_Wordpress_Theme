@@ -3,6 +3,46 @@
 Versions map to the `Version:` header in `style.css`. Dates are omitted;
 entries are in release order, newest first.
 
+## 3.31.0
+
+- **Writing-first homepage** (`front-page.php`): your name and a one-line
+  intro (Customizer → Homepage Content → One-line intro; empty = the site
+  tagline), one lead article under "Start here" (Lead article post ID,
+  else the newest sticky post, else the newest), five recent posts with
+  at most two per topic, the topic chips, then the three projects once as
+  a compact list. The subscribe band follows from the footer. Removed
+  from the homepage: the ETU hero panel, the five-post "More new
+  articles" grid, the three large project cards, the Featured slot (now
+  the lead), the five category bands, the ETU / Parker's Physics /
+  Landscaping bands and the tag globe. The large neon wordmark is off by
+  default (Show the large wordmark brings it back).
+- **One topic per post** (`inc/topics.php`): Games, Space & Simulations,
+  Landscapes, Music, Mind & Body. A post belongs to the first of these,
+  in that order, that lists one of its categories, so a landscaping post
+  that also carries the old catch-all "health" category is Landscapes,
+  and a game devlog filed under physics is Games. Topic pages
+  (`/?cat=…&topic=<key>`, noindex) list only the posts whose primary
+  topic it is. Category lists per topic are in the Customizer.
+- **Fixes the mis-sorted homepage sections**: a band whose category
+  slugs matched no category on the site (Travel: "travel", "blog"…; the
+  site's is "traveling") ran an unfiltered query and showed the newest
+  posts of any kind; Science listed "science" (the site's is
+  "science-2"); and "any matching category" let broad categories like
+  "health" pull in yoga and landscaping posts. The bands are gone; the
+  topics above replace them.
+- **End of an article** (`inc/article-projects.php`, `single.php`): the
+  project card now comes after the last paragraph (Customizer →
+  In-article project cards → Where the card goes; "Partway down" keeps
+  the old placement). A Parker's Physics card opens the simulation the
+  article itself links to (the ring-current article → the Ring Current
+  simulation), before falling back to the topic match. Posts that match
+  no project get no card by default (was: all three projects). After the
+  article: one "Read next" from the same topic, then the subscribe form,
+  then comments.
+- **No sidebar wall on phones and tablets** (`assets/css/single.css`):
+  below 1025px the stacked sidebar shows only the table of contents.
+- README version brought up to date.
+
 ## 3.30.1
 
 - **Simulation sessions can only be ended by whoever started them**
