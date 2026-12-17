@@ -3,6 +3,19 @@
 Versions map to the `Version:` header in `style.css`. Dates are omitted;
 entries are in release order, newest first.
 
+## 3.30.1
+
+- **Simulation sessions can only be ended by whoever started them**
+  (`inc/analytics-dashboard.php`): `POST .../session/start` now returns a
+  `sessionToken`, and `POST .../session/{id}/end` must send it back in the
+  JSON body. The token is single-use and expires after a day. Before,
+  anyone could end or rewrite any session by guessing its sequential ID.
+  Durations are clamped to 0–24 h.
+- **Client IP is no longer spoofable, and is anonymized**:
+  `infinity_get_client_ip()` reads only `REMOTE_ADDR` (it used to trust
+  `CF-Connecting-IP` / `X-Forwarded-For` / `X-Real-IP`, which any request
+  can set) and stores it through `wp_privacy_anonymize_ip()`.
+
 ## 3.30.0
 
 - **Automated traffic is labelled, not counted** (`inc/ga-events.php`):
