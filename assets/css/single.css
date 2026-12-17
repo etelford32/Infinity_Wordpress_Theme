@@ -562,3 +562,63 @@
 @media print {
   .article-project { display: none !important; }
 }
+
+/* ==========================================================================
+   End of an article (3.31): the project card as the last beat, one next
+   read, and no desktop sidebar wall on phones and tablets.
+   ========================================================================== */
+
+.article-project.is-end {
+  margin: var(--spacing-2xl) 0 var(--spacing-lg);
+}
+
+.read-next {
+  max-width: 800px;
+  margin: var(--spacing-xl) auto;
+}
+
+.read-next-label {
+  margin: 0 0 var(--spacing-xs);
+  font-family: var(--font-family-primary);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-tertiary);
+}
+
+.read-next-link {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--spacing-md);
+  border: 1px solid color-mix(in srgb, var(--color-text-tertiary) 40%, transparent);
+  border-radius: var(--radius-lg);
+  color: var(--color-text-primary);
+  text-decoration: none;
+}
+
+.read-next-title {
+  font-weight: 700;
+  font-size: var(--font-size-lg);
+  line-height: 1.3;
+}
+
+.read-next-meta {
+  font-size: var(--font-size-sm);
+  color: var(--color-accent-primary);
+  font-weight: 600;
+}
+
+.read-next-link:hover .read-next-title {
+  color: var(--color-accent-primary);
+}
+
+/* Below 1025px the sidebar stacks under the article, where its tags,
+   category lists and widgets push "Read next" and Subscribe several
+   screens down. Keep only the table of contents there. */
+@media (max-width: 1024px) {
+  .entry-layout .post-sidebar > :not(.post-toc) {
+    display: none;
+  }
+}

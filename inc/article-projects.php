@@ -119,7 +119,7 @@ function infinity_article_project_for($post = null) {
         return array('project' => $best, 'matched' => $hits, 'source' => 'topics');
     }
 
-    $fallback = (string) get_option('infinity_article_card_fallback', 'all');
+    $fallback = (string) get_option('infinity_article_card_fallback', 'none');
     if (!in_array($fallback, array('all', 'etu', 'parkers', 'landscaping'), true)) {
         return $none;
     }
@@ -153,6 +153,40 @@ function infinity_article_parkers_sim($matched) {
         }
     }
     return array('hub', __("Parker's Physics", 'infinity'), __('Real physics you can run in your browser: live Earth weather, aurora forecasts, glaciers tracked from orbit and earthquakes crossing the planet.', 'infinity'), $urls['parkers']);
+}
+
+/**
+ * The Parker's Physics simulation the article itself links to, if any:
+ * the first parkersphysics.com page link in the post. An article about
+ * the ring current should end on the ring-current simulation, not on
+ * whichever simulation its categories happen to match.
+ *
+ * @return array{0:string,1:string,2:string,3:string}|null id, title, line, url
+ */
+function infinity_article_linked_sim($post) {
+    $post = get_post($post);
+    if (!$post) {
+        return null;
+    }
+    $urls = infinity_property_urls();
+    $host = preg_replace('/^www\./', '', strtolower((string) wp_parse_url($urls['parkers'], PHP_URL_HOST)));
+    if (!$host || !preg_match_all('#href=["\'](https?://(?:www\.)?' . preg_quote($host, '#') . '/([a-z0-9-]+)\.html)[^"\']*["\']#i', (string) $post->post_content, $m, PREG_SET_ORDER)) {
+        return null;
+    }
+    $known = array(
+        'ring-current'   => array(__('the Ring Current simulation', 'infinity'), __('The physics from this article, running live on today\'s solar wind.', 'infinity')),
+        'auroracle'      => array(__('The Auroracle', 'infinity'), __('Live space-weather and aurora forecasts, from real solar-wind data.', 'infinity')),
+        'earth'          => array(__('Real-Time Earth Weather', 'infinity'), __('Clouds, wind, storm fronts and the aurora, live.', 'infinity')),
+        'pollution'      => array(__('Pollution Lab', 'infinity'), __('Live PM2.5 around the world, hotspot detection and aerosol climate forcing.', 'infinity')),
+        'earth-interior' => array(__('Inner Earth', 'infinity'), __('Live earthquakes crossing a true-radius Earth.', 'infinity')),
+        'glacier-watch'  => array(__('Glacier Watch', 'infinity'), __('48 glaciers tracked from orbit every few days.', 'infinity')),
+    );
+    $page = strtolower($m[0][2]);
+    $url  = $m[0][1];
+    if (isset($known[$page])) {
+        return array(str_replace('-', '_', $page), $known[$page][0], $known[$page][1], $url);
+    }
+    return array(str_replace('-', '_', $page), __('the simulation from this article', 'infinity'), __('See what you just read about, running live.', 'infinity'), $url);
 }
 
 /** ETU copy angle: fiction readers, music listeners, or the game itself. */
@@ -220,7 +254,8 @@ function infinity_article_project_card_html($project, $matched = array(), $post 
             infinity_article_card_link('etu', $urls['etu'], 'site', esc_html__('About the game', 'infinity') . $arr, 'article-project-link')
         );
     } elseif ('parkers' === $project) {
-        list($sim_id, $title, $line, $url) = infinity_article_parkers_sim($matched);
+        $linked = infinity_article_linked_sim($post);
+        list($sim_id, $title, $line, $url) = $linked ? $linked : infinity_article_parkers_sim($matched);
         $is_hub = 'hub' === $sim_id;
         $html = sprintf(
             '<aside class="article-project article-project-parkers" data-project-block="parkers" data-placement="%1$s" aria-label="%2$s">'
@@ -231,7 +266,7 @@ function infinity_article_project_card_html($project, $matched = array(), $post 
             esc_attr__("See it live on Parker's Physics", 'infinity'),
             esc_url(infinity_property_logo_url('parkers', $urls['parkers'])),
             esc_html__('See the physics live', 'infinity'),
-            esc_html($is_hub ? $title : sprintf(__("%s on Parker's Physics", 'infinity'), $title)),
+            esc_html($is_hub ? $title : ucfirst(sprintf(__("%s on Parker's Physics", 'infinity'), $title))),
             esc_html($line . ' ' . __('Free, no install.', 'infinity')),
             infinity_article_card_link('parkers', $url, 'sim_' . $sim_id, esc_html($is_hub ? __('Open the simulations', 'infinity') : sprintf(__('Open %s', 'infinity'), $title)) . $arr, 'article-project-btn'),
             $is_hub ? '' : infinity_article_card_link('parkers', $urls['parkers'], 'site', esc_html__('All simulations', 'infinity') . $arr, 'article-project-link')
@@ -367,6 +402,11 @@ function infinity_article_project_filter($content) {
     }
     $done[$post->ID] = true;
 
+    if ('middle' !== get_option('infinity_article_card_position', 'end')) {
+        // The article's last beat: one next step, after the last paragraph
+        $card = preg_replace('/class="article-project /', 'class="article-project is-end ', $card, 1);
+        return $content . "\n" . $card;
+    }
     $at = infinity_article_card_offset($content);
     return $at < 0 ? $content . "\n" . $card : substr($content, 0, $at) . "\n" . $card . "\n" . substr($content, $at);
 }
@@ -451,7 +491,7 @@ function infinity_article_cards_sanitize_topics($v) {
 function infinity_article_cards_customize($wp_customize) {
     $wp_customize->add_section('infinity_article_cards', array(
         'title'       => __('In-article project cards', 'infinity'),
-        'description' => __('One card for a matching project, partway down each post. A post\'s own "Project card" setting overrides this.', 'infinity'),
+        'description' => __('One card for a matching project in each post, after the last paragraph by default. A post\'s own "Project card" setting overrides this.', 'infinity'),
         'priority'    => 36,
     ));
     $wp_customize->add_setting('infinity_article_cards', array(
@@ -466,7 +506,7 @@ function infinity_article_cards_customize($wp_customize) {
     ));
     $wp_customize->add_setting('infinity_article_card_fallback', array(
         'type'              => 'option',
-        'default'           => 'all',
+        'default'           => 'none',
         'sanitize_callback' => 'infinity_article_cards_sanitize_fallback',
     ));
     $wp_customize->add_control('infinity_article_card_fallback', array(
@@ -479,7 +519,21 @@ function infinity_article_cards_customize($wp_customize) {
             'etu'         => __('Explore the Universe 2175', 'infinity'),
             'parkers'     => __("Parker's Physics", 'infinity'),
             'landscaping' => __('Telford Landscaping', 'infinity'),
-            'none'        => __('No card', 'infinity'),
+            'none'        => __('No card (the subscribe form follows the post)', 'infinity'),
+        ),
+    ));
+    $wp_customize->add_setting('infinity_article_card_position', array(
+        'type'              => 'option',
+        'default'           => 'end',
+        'sanitize_callback' => function ($v) { return 'middle' === $v ? 'middle' : 'end'; },
+    ));
+    $wp_customize->add_control('infinity_article_card_position', array(
+        'label'   => __('Where the card goes', 'infinity'),
+        'section' => 'infinity_article_cards',
+        'type'    => 'select',
+        'choices' => array(
+            'end'    => __('After the last paragraph', 'infinity'),
+            'middle' => __('Partway down the post', 'infinity'),
         ),
     ));
     $names = array(

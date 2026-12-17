@@ -130,40 +130,41 @@ infinity_the_reading_progress();
 </article>
 
 <?php
-// Related articles: same category, strong internal linking for SEO
-$infinity_rel_cats = wp_get_post_categories(get_the_ID());
-if ($infinity_rel_cats) {
-    $infinity_rel = new WP_Query(array(
-        'category__in'        => $infinity_rel_cats,
-        'post__not_in'        => array(get_the_ID()),
-        'posts_per_page'      => 3,
-        'ignore_sticky_posts' => true,
-    ));
-    if ($infinity_rel->have_posts()) :
+/*
+ * After the article: ONE next read, then the subscribe form, then
+ * comments. The next read shares the post's primary topic (one topic
+ * per post, inc/topics.php), else any shared category.
+ */
+$infinity_next_args = array(
+    'post__not_in'        => array(get_the_ID()),
+    'posts_per_page'      => 1,
+    'ignore_sticky_posts' => true,
+    'no_found_rows'       => true,
+);
+$infinity_next_topic = function_exists('infinity_post_topic') ? infinity_post_topic() : '';
+if ($infinity_next_topic) {
+    $infinity_next_args = array_merge($infinity_next_args, infinity_topic_query_args($infinity_next_topic));
+} else {
+    $infinity_next_args['category__in'] = wp_get_post_categories(get_the_ID());
+}
+$infinity_next = !empty($infinity_next_args['category__in']) ? new WP_Query($infinity_next_args) : null;
+if ($infinity_next && $infinity_next->have_posts()) :
+    $infinity_next->the_post();
 ?>
-<section class="related-posts container" aria-labelledby="related-heading">
-    <h2 id="related-heading" class="related-posts-title"><?php esc_html_e('Keep reading', 'infinity'); ?></h2>
-    <div class="fp-grid">
-        <?php while ($infinity_rel->have_posts()) : $infinity_rel->the_post(); ?>
-            <article class="fp-card">
-                <?php if (has_post_thumbnail()) : ?>
-                    <a class="fp-card-media" href="<?php the_permalink(); ?>" aria-hidden="true" tabindex="-1">
-                        <?php the_post_thumbnail('medium_large', array('loading' => 'lazy', 'decoding' => 'async')); ?>
-                    </a>
-                <?php endif; ?>
-                <div class="fp-card-body">
-                    <?php $infinity_rel_cat = get_the_category(); if ($infinity_rel_cat) : ?>
-                        <span class="fp-card-cat"><?php echo esc_html($infinity_rel_cat[0]->name); ?></span>
-                    <?php endif; ?>
-                    <h3 class="fp-card-title"><a href="<?php the_permalink(); ?>"><?php the_title(); ?></a></h3>
-                    <time class="fp-card-date" datetime="<?php echo esc_attr(get_the_date('c')); ?>"><?php echo esc_html(get_the_date()); ?></time>
-                </div>
-            </article>
-        <?php endwhile; wp_reset_postdata(); ?>
-    </div>
+<section class="read-next container" aria-labelledby="related-heading">
+    <h2 id="related-heading" class="read-next-label"><?php esc_html_e('Read next', 'infinity'); ?></h2>
+    <a class="read-next-link" href="<?php the_permalink(); ?>">
+        <span class="read-next-title"><?php the_title(); ?></span>
+        <span class="read-next-meta"><?php echo esc_html(sprintf(_n('%s min read', '%s min read', infinity_reading_minutes(get_post()), 'infinity'), number_format_i18n(infinity_reading_minutes(get_post())))); ?> &rarr;</span>
+    </a>
 </section>
 <?php
-    endif;
+    wp_reset_postdata();
+endif;
+
+// Subscribe sits above the comments; footer.php then skips its copy
+if (function_exists('infinity_subscribe_band')) {
+    infinity_subscribe_band('article-end');
 }
 
 if (comments_open() || get_comments_number()) {

@@ -1,6 +1,6 @@
 # 🌌 Infinity WordPress Theme
 
-**Version:** 3.23.0
+**Version:** 3.31.0
 **Author:** Elliot Telford
 **License:** GPL v2 or later
 **Live site:** [elliottelford.com](https://elliottelford.com)

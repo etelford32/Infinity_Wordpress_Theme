@@ -1907,3 +1907,150 @@
   .app-window:hover,
   .app-window:focus-within { transform: none; }
 }
+
+/* ==========================================================================
+   Writing-first homepage (3.31): name + one line, lead article, recent
+   writing, topics, projects once. Overrides the two-column hero.
+   ========================================================================== */
+
+.fp-hero-blackhole .fp-hero-inner.fp-hero-single {
+  display: block;
+  max-width: 46rem;
+}
+
+.fp-hero-name {
+  margin: 0 0 var(--spacing-xs);
+  font-family: var(--font-family-display);
+  font-size: clamp(1.75rem, 5vw, 2.75rem);
+  line-height: 1.1;
+  color: var(--color-text-primary);
+}
+
+.fp-hero-intro {
+  margin: 0 0 var(--spacing-lg);
+  max-width: 38rem;
+  font-size: var(--font-size-lg);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.fp-narrow {
+  max-width: 46rem;
+}
+
+.fp-small-heading {
+  margin: 0 0 var(--spacing-sm);
+  font-family: var(--font-family-primary);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-tertiary);
+}
+
+.front-page-reading .fp-section {
+  padding: var(--spacing-xl) 0 0;
+}
+
+.front-page-reading .fp-projects {
+  padding-bottom: var(--spacing-2xl);
+}
+
+.fp-recent-list,
+.fp-project-list {
+  list-style: none;
+  margin: 0 0 var(--spacing-md);
+  padding: 0;
+  border-top: 1px solid color-mix(in srgb, var(--color-text-tertiary) 35%, transparent);
+}
+
+.fp-recent-item,
+.fp-project-item {
+  border-bottom: 1px solid color-mix(in srgb, var(--color-text-tertiary) 35%, transparent);
+}
+
+.fp-recent-link,
+.fp-project-link {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+  min-height: 44px;
+  padding: var(--spacing-sm) 0;
+  color: var(--color-text-primary);
+  text-decoration: none;
+}
+
+.fp-recent-title {
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.fp-recent-link:hover .fp-recent-title,
+.fp-project-link:hover strong {
+  color: var(--color-accent-primary);
+}
+
+.fp-recent-meta {
+  flex-shrink: 0;
+  display: flex;
+  gap: var(--spacing-sm);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-tertiary);
+  white-space: nowrap;
+}
+
+.fp-recent-topic {
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 560px) {
+  .fp-recent-link {
+    flex-direction: column;
+    gap: 2px;
+  }
+}
+
+.fp-topic-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+.fp-topic-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--spacing-md);
+  border: 1px solid color-mix(in srgb, var(--color-text-tertiary) 50%, transparent);
+  border-radius: var(--radius-full);
+  color: var(--color-text-primary);
+  font-weight: 600;
+  font-size: var(--font-size-sm);
+  text-decoration: none;
+}
+
+.fp-topic-chip:hover,
+.fp-topic-chip:focus-visible {
+  border-color: var(--color-accent-primary);
+  color: var(--color-accent-primary);
+}
+
+.fp-project-link {
+  align-items: center;
+}
+
+.fp-project-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fp-project-text span {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.fp-project-arrow {
+  color: var(--color-text-tertiary);
+}
