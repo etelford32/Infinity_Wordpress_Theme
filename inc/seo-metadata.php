@@ -387,7 +387,7 @@ function infinity_seo_json_ld() {
         $graph[1]['mainEntity'] = array('@id' => $article['@id']);
         $graph[] = $article;
     }
-    infinity_seo_print_json_ld(array('@context' => 'https://schema.org', '@graph' => $graph));
+    infinity_seo_print_json_ld(array('@context' => 'https://schema.org', '@graph' => apply_filters('infinity_seo_graph', $graph)));
 }
 add_action('wp_head', 'infinity_seo_json_ld', 6);
 
