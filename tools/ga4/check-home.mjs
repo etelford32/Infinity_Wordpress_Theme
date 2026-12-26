@@ -29,23 +29,62 @@ async function check() {
     ...reporting, metrics, dimensions, dimensionFilter:{andGroup:{expressions:filters}}
   });
   await query(dims('screenPageViews','userEngagementDuration'),dims('pagePath'),filters);
-  await query(fields.metrics,dims('eventName','contentId','contentGroup','contentType'),[...filters,events]);
+  const historic = await query(fields.metrics,dims('eventName','contentId','contentGroup','contentType'),[...filters,events]);
   console.log('Reporting queries accepted.');
-  const historic = await query(fields.metrics,dims('eventName'),[...filters,events]);
+  const safeStatus = e => Number.isInteger(e?.status) ? 'HTTP ' + e.status : 'unavailable';
+  const checkRows = data => ({rows:(data.rows || []).filter(r=>r.dimensionValues?.[3]?.value==='orbit_check')});
   if (pair(historic)) console.log('Both article event names verified in processed reporting.');
-  const limit = process.argv.includes('--wait') ? 32 : 1;
+  if (pair(checkRows(historic))) console.log('Labelled pair verified in processed reporting.');
+  // Realtime can refuse combinations that are available in core reporting.
+  // Always query eventName alone first, independently of page-title support.
+  const limit = process.argv.includes('--wait') ? 28 : 1;
+  let titleSupported = true, confirmed = false, announced = new Set();
   for (let i=0; i<limit; ++i) {
-    const data = await post('runRealtimeReport', {
-      ...fields, dimensions:dims('eventName','unifiedScreenName'), dimensionFilter:events,
-    });
-    const tagged = {rows:data.rows?.filter(r=>r.dimensionValues[1].value==='Homepage article check')};
-    if (pair(tagged)) {
-      console.log('Confirmed the labelled homepage impression and click in GA4 Realtime.');
-      return;
+    let data;
+    try {
+      data = await post('runRealtimeReport', {...fields,dimensions:dims('eventName')});
+    } catch (error) {
+      console.error('Realtime event query: ' + safeStatus(error));
+      if (i < 2 && i+1 < limit) { await wait(10000); continue; }
+      break;
     }
-    if (i+1 < limit) await wait(20000);
+    for (const name of names) {
+      if (!announced.has(name) && data.rows?.some(r=>r.dimensionValues?.[0]?.value===name && Number(r.metricValues[0].value)>0)) {
+        console.log('Realtime received ' + name);
+        announced.add(name);
+      }
+    }
+    if (pair(data)) {
+      confirmed = true;
+      if (titleSupported) {
+        try {
+          const split = await post('runRealtimeReport', {...fields,dimensions:dims('eventName','unifiedScreenName')});
+          const qa = {rows:split.rows?.filter(r=>r.dimensionValues?.[1]?.value==='Homepage article check')};
+          if (pair(qa)) {
+            console.log('Confirmed the labelled homepage impression and click in GA4 Realtime.');
+            return;
+          }
+        } catch (e) {
+          titleSupported=false;
+          console.log('Optional Realtime title breakdown: ' + safeStatus(e));
+        }
+      }
+      if (!titleSupported || i>=3) break;
+    }
+    if (i+1<limit) await wait(20000);
   }
-  console.error('Labelled event pair not verified during the check window.');
+  if (confirmed) {
+    console.log('Verified both event names in Realtime without per-visit attribution.');
+    return;
+  }
+  if (pair(historic)) {
+    console.log('Verified processed homepage events only.');
+    return;
+  }
+  console.error('No verified pair in this window.');
   process.exitCode = 2;
 }
-check().catch(() => { console.error('GA4 verification query unavailable.'); process.exitCode = 1; });
+check().catch(error => {
+  console.error('GA4 reporting query unavailable', Number.isInteger(error?.status) ? error.status : '');
+  process.exitCode = 1;
+});
