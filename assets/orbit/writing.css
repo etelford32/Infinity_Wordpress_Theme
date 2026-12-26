@@ -1,0 +1,624 @@
+/* Reading paths */
+#writing {
+  padding-top: clamp(32px, 4.3vw, 76px);
+  background:
+    radial-gradient(90% 50% at 55% 20%, #0a1826, transparent),
+    linear-gradient(#02050b, #04080f);
+}
+.journal-head.intro {
+  margin-bottom: clamp(15px, 1.5vw, 30px);
+}
+.shortcuts {
+  display: flex;
+  align-items: center;
+  gap: clamp(20px, 2.9vw, 48px);
+}
+.shortcuts a {
+  font-size: 15px;
+  gap: 7px;
+}
+#skip-latest {
+  color: var(--sub);
+}
+#skip-latest svg {
+  transform: rotate(90deg);
+}
+#skip-latest:hover {
+  color: white;
+}
+#skip-latest:hover svg {
+  transform: translateY(3px) rotate(90deg);
+}
+#find-link span {
+  margin-left: -0.22em;
+}
+#find-link:hover svg {
+  transform: none;
+}
+.paths {
+  display: flex;
+  gap: clamp(20px, 3.5vw, 70px);
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: clamp(24px, 2.6vw, 42px);
+}
+.paths button {
+  color: var(--dim);
+  font:
+    700 clamp(15px, 1.2vw, 19px) Space,
+    Arial;
+  min-height: 46px;
+  padding: 0 1px 9px;
+  position: relative;
+}
+.paths button:hover {
+  color: #fff;
+}
+.paths button[aria-pressed="true"] {
+  color: var(--blue);
+}
+.paths button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  height: 2px;
+  inset-inline: 0;
+  background: currentColor;
+  box-shadow: 0 -2px 18px #69e7ff63;
+}
+.picks {
+  display: grid;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 0 clamp(18px, 1.9vw, 30px);
+  align-items: stretch;
+}
+.picks li {
+  grid-column: span 2;
+  min-width: 0;
+}
+.picks li:first-child,
+.picks.paired li {
+  grid-column: span 5;
+  grid-row: span 4;
+}
+.picks a {
+  display: block;
+  height: 100%;
+}
+.pick-art {
+  aspect-ratio: 1.58;
+  overflow: hidden;
+  border-radius: 5px;
+  background: #0d1622;
+}
+.pick-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.42s ease;
+}
+.picks a:hover img,
+.picks a:focus-visible img {
+  transform: scale(1.035);
+}
+.pick-copy {
+  margin-top: 16px;
+}
+.pick-info {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: var(--dim);
+  font-size: 13px;
+}
+.pick-info span:first-child {
+  color: var(--blue);
+  text-transform: uppercase;
+  font:
+    400 11px/1.2 Mono,
+    monospace;
+  letter-spacing: 0.105em;
+}
+.pick-info span + span::before {
+  content: "";
+  width: 3px;
+  height: 3px;
+  background: currentColor;
+  display: inline-block;
+  vertical-align: middle;
+  border-radius: 50%;
+  margin: 0 10px 2px 0;
+}
+.picks h3 {
+  margin: 7px 0 0;
+  font:
+    700 clamp(18px, 1.5vw, 23px) / 1.18 Space,
+    Arial;
+  letter-spacing: -0.036em;
+  text-wrap: pretty;
+  transition: color 0.2s;
+}
+.picks p {
+  color: #bccbda;
+  margin: 12px 0 0;
+  line-height: 1.56;
+  text-wrap: pretty;
+}
+.picks a:is(:hover, :focus-visible) h3 {
+  color: var(--blue);
+}
+.picks a:hover .read svg {
+  transform: translateX(4px);
+}
+.picks:not(.paired) li:not(:first-child) :is(.read, p) {
+  display: none;
+}
+.picks:not(.paired) li:nth-child(n + 6) {
+  margin-top: clamp(30px, 3.2vw, 60px);
+}
+.picks li:first-child .pick-art,
+.paired .pick-art {
+  aspect-ratio: 1.95;
+}
+.picks li:first-child .pick-copy,
+.paired .pick-copy {
+  margin-top: 22px;
+}
+.picks li:first-child h3,
+.paired h3 {
+  margin-top: 10px;
+  font-size: clamp(29px, 2.9vw, 46px);
+  line-height: 1.08;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.picks li:first-child p,
+.paired p {
+  font-size: clamp(15px, 1.15vw, 18px);
+  max-width: 54ch;
+}
+.picks .read {
+  margin-top: 10px;
+}
+.picks li:has([src$="turbulence.webp"]) img {
+  object-position: center 43%;
+}
+.paired li:has([src$="turbulence.webp"]) img {
+  object-position: center 41%;
+}
+.picks li:has([src$="creek.webp"]) img {
+  object-position: center 73%;
+}
+.picks li:has([src$="geyser.webp"]) img {
+  object-position: center 39%;
+}
+@media (min-width: 841px) {
+  .picks:not(.paired) li:first-child {
+    padding-right: min(2vw, 32px);
+  }
+  .picks:not(.paired) li:nth-child(n + 2):nth-child(-n + 5) {
+    grid-column: span 5;
+    border-bottom: 1px solid var(--rule);
+    display: flex;
+  }
+  .picks:not(.paired) li:nth-child(n + 2):nth-child(-n + 5) a {
+    display: grid;
+    grid-template-columns: 29% 1fr;
+    gap: clamp(17px, 1.8vw, 32px);
+    align-items: center;
+    padding: 12px 0;
+  }
+  .picks:not(.paired) li:nth-child(2) a {
+    padding-top: 0;
+  }
+  .picks:not(.paired) li:nth-child(n + 2):nth-child(-n + 5) .pick-art {
+    aspect-ratio: 1.47;
+  }
+  .picks:not(.paired) li:nth-child(n + 2):nth-child(-n + 5) .pick-copy {
+    margin: 0;
+  }
+  .picks:not(.paired) li:nth-child(n + 2):nth-child(-n + 5) h3 {
+    font-size: clamp(21px, 1.85vw, 30px);
+    line-height: 1.14;
+    text-wrap: balance;
+  }
+  .picks:not(.paired) li:nth-child(n + 2):nth-child(-n + 5) a {
+    width: 100%;
+  }
+}
+@media (max-width: 1050px) {
+  .picks:not(.paired) li:nth-child(n + 6) .pick-info {
+    gap: 6px;
+    font-size: 12px;
+  }
+  .picks:not(.paired) li:nth-child(n + 6) .pick-info span:first-child {
+    letter-spacing: 0.03em;
+  }
+  .picks:not(.paired) li:nth-child(n + 6) .pick-info span + span:before {
+    margin-right: 6px;
+  }
+}
+@media (max-width: 840px) {
+  .picks:not(.paired) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 26px;
+  }
+  .picks:not(.paired) li {
+    grid-column: span 1;
+    margin: 0 !important;
+  }
+  .picks:not(.paired) li:first-child {
+    grid-column: 1/-1;
+    grid-row: auto;
+    margin-bottom: 12px !important;
+  }
+  .picks:not(.paired) li:first-child .pick-art {
+    aspect-ratio: 2.3;
+  }
+  .picks:not(.paired) li:not(:first-child) a {
+    display: grid;
+    grid-template-columns: 29% 1fr;
+    gap: 15px;
+    align-items: center;
+    padding: 16px 0;
+    border-top: 1px solid var(--rule);
+  }
+  .picks:not(.paired) li:not(:first-child) .pick-art {
+    aspect-ratio: 1.14;
+  }
+  .picks:not(.paired) li:not(:first-child) .pick-copy {
+    margin: 0;
+  }
+  .picks:not(.paired) li:not(:first-child) .pick-info {
+    font-size: 12px;
+    gap: 7px;
+  }
+  .picks:not(.paired) li:not(:first-child) .pick-info span:first-child {
+    font-size: 10px;
+    letter-spacing: 0.08em;
+  }
+  .picks:not(.paired) li:not(:first-child) .pick-info span + span::before {
+    margin-right: 7px;
+  }
+  .picks li:first-child p,
+  .paired p {
+    max-width: 64ch;
+  }
+  .shortcuts a {
+    font-size: 14px;
+  }
+  .paths {
+    justify-content: space-between;
+    gap: 12px;
+  }
+}
+@media (max-width: 700px) {
+  .picks,
+  .picks:not(.paired) {
+    display: block;
+  }
+  .paths {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0 10px;
+    margin: 0 0 22px;
+    border: 0;
+  }
+  .paths button {
+    font-size: 15px;
+    padding: 0;
+    min-height: 44px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .intro #writing-title {
+    font-size: clamp(30px, 8.5vw, 42px);
+  }
+  #find-link span {
+    display: none;
+  }
+  .shortcuts {
+    gap: 16px;
+  }
+  .shortcuts a {
+    font-size: 14px;
+    gap: 4px;
+  }
+  .picks:not(.paired) li:first-child .pick-art,
+  .paired .pick-art {
+    aspect-ratio: 1.92;
+  }
+  .picks li:first-child .pick-copy,
+  .paired .pick-copy {
+    margin-top: 16px;
+  }
+  .picks li:first-child h3,
+  .paired h3 {
+    font-size: clamp(27px, 7vw, 36px);
+  }
+  .picks:not(.paired) li:not(:first-child) a {
+    grid-template-columns: 28% 1fr;
+    padding: 15px 0;
+  }
+  .picks:not(.paired) li:not(:first-child) .pick-art {
+    aspect-ratio: 1.25;
+  }
+  .picks:not(.paired) li:not(:first-child) h3 {
+    font-size: clamp(18px, 4.9vw, 23px);
+    margin: 5px 0 0;
+  }
+  .paired li:not([hidden]) ~ li:not([hidden]) {
+    margin-top: 24px;
+  }
+  .picks .read {
+    margin: 4px 0 0;
+  }
+}
+@media (max-width: 450px) {
+  #skip-latest span span {
+    display: none;
+  }
+  #skip-latest svg {
+    margin-left: 3px;
+    width: 14px;
+  }
+  .shortcuts {
+    gap: 13px;
+  }
+}
+@media (max-width: 360px) {
+  #skip-latest svg {
+    display: none;
+  }
+  .intro #writing-title {
+    font-size: 27px;
+  }
+  .shortcuts {
+    gap: 10px;
+  }
+  .paths button {
+    font-size: 14px;
+  }
+  .picks:not(.paired) li:not(:first-child) a {
+    gap: 12px;
+  }
+}
+#archive {
+  background: #04080f;
+  padding: clamp(44px, 5.4vw, 90px) 0 0;
+  scroll-margin: 0;
+}
+#archive:focus {
+  outline: none;
+}
+#archive .archive {
+  padding-top: clamp(32px, 4vw, 60px);
+  border-top: 1px solid var(--rule);
+}
+.archive .feature {
+  padding: 14px 0 clamp(30px, 3.2vw, 54px);
+}
+.lookup {
+  display: flex;
+  gap: 14px;
+  margin-top: 24px;
+}
+.searchbox {
+  min-width: 0;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex: 1;
+  background: #0a121d;
+  border: 1px solid #334351;
+  border-radius: 6px;
+  padding: 0 16px;
+  color: var(--dim);
+}
+.searchbox svg {
+  width: 20px;
+}
+.searchbox:focus-within {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+#find {
+  background: transparent;
+  font:
+    400 16px Inter,
+    sans-serif;
+  min-width: 0;
+  width: 100%;
+  height: 48px;
+  color: var(--white);
+  border: 0;
+  padding: 0;
+  outline: none;
+  scroll-margin: 130px;
+}
+#find::placeholder {
+  color: var(--dim);
+  opacity: 1;
+}
+.lookup .filter select {
+  height: 100%;
+  font-size: 16px;
+}
+.matches {
+  font-size: 14px;
+  display: flex;
+  gap: 5px 16px;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--dim);
+  min-height: 60px;
+  flex-wrap: wrap;
+  padding: 9px 0;
+}
+.matches button {
+  color: var(--blue);
+  min-height: 42px;
+}
+.archive-end {
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font:
+    400 14px Mono,
+    monospace;
+  color: var(--dim);
+  padding-top: 5px;
+}
+.archive-end button {
+  font:
+    700 16px Space,
+    sans-serif;
+  color: var(--blue);
+  gap: 7px;
+  min-height: 44px;
+}
+.archive-end svg {
+  width: 17px;
+}
+#back svg {
+  transform: rotate(180deg);
+}
+.archive-end button:disabled {
+  color: #8894a4;
+  opacity: 0.65;
+  cursor: default;
+}
+.archive-end button:enabled:hover,
+#clear:hover {
+  color: white;
+}
+.article-title {
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+@media (max-width: 750px) {
+  #archive {
+    padding-top: 36px;
+  }
+  .lookup {
+    gap: 8px;
+    margin-top: 20px;
+  }
+  .lookup .filter select {
+    width: 100%;
+  }
+  .searchbox {
+    gap: 7px;
+    padding: 0 11px;
+  }
+  #find {
+    height: 45px;
+  }
+  .matches {
+    font-size: 13px;
+  }
+  #archive .journal-head h2 {
+    font-size: clamp(24px, 6vw, 30px);
+  }
+  .archive-end button {
+    font-size: 14px;
+    gap: 4px;
+  }
+  .archive-end svg {
+    width: 15px;
+  }
+  .archive-end {
+    font-size: 13px;
+  }
+}
+@media (max-width: 530px) {
+  .lookup {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .searchbox {
+    width: 100%;
+  }
+  #find {
+    scroll-margin: 90px;
+  }
+  #archive .journal-head a {
+    font-size: 13px;
+  }
+}
+@media (max-width: 340px) {
+  #archive .journal-head h2 {
+    font-size: 21px;
+  }
+  #archive .journal-head a {
+    font-size: 12px;
+  }
+}
+
+.paths {
+  gap: clamp(18px, 2.7vw, 48px);
+}
+.pick-info span:first-child {
+  font-size: 12px;
+}
+.picks .pick-copy p {
+  font-size: 1rem;
+}
+.picks .pick-art:has([src*="bones.webp"]) {
+  background: #dfdbcf;
+}
+.pick-art img[src*="bones.webp"] {
+  object-position: 50% 30%;
+}
+.picks li[data-read="Philosophy"] .pick-art img {
+  object-position: center 44%;
+}
+@media (min-width: 701px) {
+  .picks.paired.collection {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 34px;
+  }
+  .picks.paired.collection li {
+    grid-column: span 1;
+    grid-row: auto;
+  }
+  .picks.paired.collection li h3 {
+    font-size: clamp(25px, 2.2vw, 34px);
+  }
+}
+@media (min-width: 940px) {
+  .picks.paired.trio {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 900px) {
+  .paths {
+    gap: 10px;
+    justify-content: space-between;
+  }
+  .paths button {
+    font-size: 14px;
+  }
+}
+@media (max-width: 700px) {
+  .paths {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0 6px;
+  }
+  .paths button {
+    letter-spacing: -0.025em;
+  }
+  .picks:not(.paired) li:not(:first-child) .pick-info span:first-child {
+    font-size: 11px;
+    letter-spacing: 0.055em;
+  }
+}
+@media (max-width: 375px) {
+  .paths {
+    gap: 0 2px;
+  }
+  .paths button {
+    font-size: 13px;
+  }
+}

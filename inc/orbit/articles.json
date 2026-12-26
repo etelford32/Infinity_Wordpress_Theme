@@ -1,0 +1,62 @@
+{
+  "leaving-yoga-learning-to-code-and-building-explore-the-universe": {
+    "title": "From Teaching Yoga to Coding a Space Game",
+    "description": "How I learned Python before work on a landscaping crew, built the physics behind Explore the Universe 2175 and started writing its soundtrack.",
+    "next": "explore-the-universe-2175-procedural-galaxy-generator",
+    "label": "How I generate a galaxy in Explore the Universe 2175"
+  },
+  "human-bone-anatomy-osteology": {
+    "title": "Human Bone Anatomy and Structure",
+    "description": "Explore the structure of a human bone, from compact and spongy tissue to marrow, with labeled diagrams and an introduction to osteology.",
+    "next": "the-anatomy-of-breath",
+    "label": "The anatomy of breath"
+  },
+  "simulating-a-black-hole": {
+    "title": "Building a Black Hole Simulation in Three.js",
+    "description": "Follow my first Three.js black hole simulation, from plotting stellar orbits around Sagittarius A* to the challenge of rendering thousands of particles.",
+    "next": "parkers-physics-live-universe-map",
+    "label": "How Parker’s Physics maps the universe"
+  },
+  "hinduism-vs-buddhism": {
+    "title": "Hinduism vs. Buddhism | Karma and Liberation",
+    "description": "A reader’s question about Hinduism and Buddhism led me to compare karma, meditation and what each tradition means by liberation.",
+    "next": "taoism-and-modern-yoga",
+    "label": "Taoism and modern yoga"
+  },
+  "turbulence-a-transmission-from-a-collapsing-star-system": {
+    "title": "Turbulence | Music for a Space Game",
+    "description": "Watch “Turbulence” by The E.T. and hear how a shift in rhythm captures a ship losing control in the world of Explore the Universe 2175.",
+    "next": "explore-the-universe-2175-ost",
+    "label": "The music of Explore the Universe 2175"
+  },
+  "real-time-magnetosphere-ring-current-simulation": {
+    "title": "Earth’s Magnetosphere Simulation in a Browser",
+    "description": "See how Parker’s Physics uses live solar wind measurements, the Dst index and satellite observations to simulate Earth’s ring current in a browser.",
+    "next": "simulating-a-black-hole",
+    "label": "Building a black hole simulation in Three.js"
+  },
+  "taoism-and-modern-yoga": {
+    "title": "Taoism and Modern Yoga",
+    "description": "A yoga teacher’s reflection on the ideas modern studios borrow from Taoism, Buddhism and the Yoga Sutras, and where the traditions differ.",
+    "next": "hinduism-vs-buddhism",
+    "label": "What Hinduism and Buddhism have in common"
+  },
+  "the-6-major-problems-with-hinduism": {
+    "title": "Five Critiques of Hinduism, Including Caste",
+    "description": "A personal critique of caste, nonviolence, rebirth, liberation and marriage, informed by my time in India and my experience teaching yoga.",
+    "next": "hinduism-vs-buddhism",
+    "label": "What Hinduism and Buddhism have in common"
+  },
+  "recently-constructed-fences-and-gates": {
+    "title": "Wood Fences and Gates | Project Photos",
+    "description": "Browse nine photographs of my fencing projects, including wood gates, fence lines and the details where posts and rails meet.",
+    "next": "finishing-the-tawny-meadow-estate-in-antelope-ca",
+    "label": "A dry creek bed for a low-water yard in Antelope"
+  },
+  "parkers-physics-live-universe-map": {
+    "title": "Interactive Galaxy Map | Parker’s Physics",
+    "description": "Explore the Parker’s Physics galaxy map and learn how astronomical coordinates place stars, nebulae and black holes in the same interactive view.",
+    "next": "the-sirius-system-a-bright-neighbor",
+    "label": "Sirius A and its white dwarf companion"
+  }
+}

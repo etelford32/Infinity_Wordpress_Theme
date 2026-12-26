@@ -11,7 +11,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Theme version
-define('INFINITY_VERSION', '3.30.0');
+define('INFINITY_VERSION', '3.31.0');
 
 // Theme directory paths
 define('INFINITY_DIR', get_template_directory());
@@ -1012,6 +1012,11 @@ require_once INFINITY_DIR . '/inc/lazy-load.php';
 require_once INFINITY_DIR . '/inc/speculative-loading.php';
 require_once INFINITY_DIR . '/inc/reading-tools.php';
 require_once INFINITY_DIR . '/inc/quick-search.php';
+
+// A first deployment may still be copying the new directory.
+if (is_readable(INFINITY_DIR . '/inc/orbit/setup.php')) {
+    require_once INFINITY_DIR . '/inc/orbit/setup.php';
+}
 
 // Page excerpts: the projects page uses its excerpt as the hero lede
 add_action('init', function () {

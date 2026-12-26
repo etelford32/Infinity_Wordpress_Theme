@@ -1,0 +1,211 @@
+{
+  "leaving-yoga-learning-to-code-and-building-explore-the-universe": {
+    "topic": "Game dev",
+    "extra": false,
+    "title": "From teaching yoga to building a space game",
+    "time": "13 min",
+    "summary": "I started studying at 4 a.m. before work on a landscaping crew. Learning Python in those quiet hours led me to Explore the Universe 2175.",
+    "label": "Read my story",
+    "img": "mornings.webp",
+    "width": 1080,
+    "height": 582
+  },
+  "human-bone-anatomy-osteology": {
+    "topic": "Anatomy",
+    "extra": false,
+    "title": "Human bone anatomy, from cortex to marrow",
+    "time": "4 min",
+    "summary": "What’s inside a bone? Take a closer look at its dense outer shell, the lattice beneath it and the marrow at its center.",
+    "label": "Read article",
+    "img": "bones.webp",
+    "width": 960,
+    "height": 720
+  },
+  "simulating-a-black-hole": {
+    "topic": "Physics",
+    "extra": false,
+    "title": "Simulating a black hole with Three.js",
+    "time": "7 min",
+    "summary": "What happens when you try to put 10,000 stars in orbit? My first JavaScript prototypes started with the stars around Sagittarius A*.",
+    "label": "Read article",
+    "img": "singularity.webp",
+    "width": 760,
+    "height": 760
+  },
+  "hinduism-vs-buddhism": {
+    "topic": "Philosophy",
+    "extra": false,
+    "title": "Hinduism and Buddhism compared",
+    "time": "4 min",
+    "summary": "A friend asked how the two traditions differ. I started with what they say about suffering, karma and the path to liberation.",
+    "label": "Read article",
+    "img": "traditions.webp",
+    "width": 600,
+    "height": 355
+  },
+  "turbulence-a-transmission-from-a-collapsing-star-system": {
+    "topic": "Music",
+    "extra": false,
+    "title": "What does losing control in space sound like?",
+    "time": "2 min",
+    "summary": "Watch the music video for “Turbulence” and hear how I scored a ship caught in the pull of a black hole.",
+    "label": "Read article",
+    "img": "turbulence.webp",
+    "width": 507,
+    "height": 760
+  },
+  "real-time-magnetosphere-ring-current-simulation": {
+    "topic": "Physics",
+    "extra": false,
+    "title": "Simulating Earth’s magnetosphere",
+    "time": "8 min",
+    "summary": "How live solar wind data drives the ring current in my browser simulation of Earth’s magnetic environment.",
+    "label": "Read article",
+    "img": "magnetosphere.webp",
+    "width": 960,
+    "height": 539
+  },
+  "taoism-and-modern-yoga": {
+    "topic": "Yoga",
+    "extra": false,
+    "title": "Taoism and modern yoga",
+    "time": "3 min",
+    "summary": "When several traditions share a yoga studio, which ideas get blurred together? A reflection on mindfulness and the Tao.",
+    "label": "Read article",
+    "img": "tao.webp",
+    "width": 600,
+    "height": 450
+  },
+  "the-6-major-problems-with-hinduism": {
+    "topic": "Philosophy",
+    "extra": false,
+    "title": "My critique of caste and Hinduism",
+    "time": "7 min",
+    "summary": "What changed when I took the ideas I knew from yoga into my travels? My perspective on caste, nonviolence, rebirth, liberation and marriage.",
+    "label": "Read article",
+    "img": "temple.webp",
+    "width": 960,
+    "height": 540
+  },
+  "recently-constructed-fences-and-gates": {
+    "topic": "Outdoors",
+    "extra": false,
+    "title": "Wood fences and gates I built",
+    "time": "Gallery",
+    "summary": "A photo tour of the fence lines, corners and gates I built, with close views of how the pieces fit together.",
+    "label": "See the gallery",
+    "img": "gatework.webp",
+    "width": 960,
+    "height": 720
+  },
+  "parkers-physics-live-universe-map": {
+    "topic": "Physics",
+    "extra": false,
+    "title": "Mapping stars in Parker’s Physics",
+    "time": "5 min",
+    "summary": "How do you give a star an address? Explore the coordinate systems behind my interactive map of stars, nebulae and black holes.",
+    "label": "Read article",
+    "img": "starmap.webp",
+    "width": 1080,
+    "height": 720
+  },
+  "what-to-expect-in-your-first-yoga-class": {
+    "topic": "Yoga",
+    "extra": true,
+    "title": "What to expect at your first yoga class",
+    "time": "4 min",
+    "summary": "I went to my first hot yoga class with my mom. Here’s what I wish I’d known.",
+    "label": "Read article",
+    "img": "studio.webp",
+    "width": 760,
+    "height": 760
+  },
+  "finishing-the-tawny-meadow-estate-in-antelope-ca": {
+    "topic": "Outdoors",
+    "extra": true,
+    "title": "A dry creek for a rainy winter",
+    "time": "2 min",
+    "summary": "How I shaped a front yard in Antelope to drain after a storm and handle a dry summer.",
+    "label": "Read article",
+    "img": "creek.webp",
+    "width": 1080,
+    "height": 608
+  },
+  "explore-the-universe-2175-procedural-galaxy-generator": {
+    "topic": "Game dev",
+    "extra": true,
+    "title": "How I generate a galaxy",
+    "time": "8 min",
+    "summary": "A look at how the stars in Explore the Universe 2175 shape the planets, resources and factions around them.",
+    "label": "Read article",
+    "img": "spiral.webp",
+    "width": 760,
+    "height": 760
+  },
+  "yoga-practice-how-to-start-now": {
+    "topic": "Yoga",
+    "extra": true,
+    "title": "Start a yoga practice at home",
+    "time": "5 min",
+    "summary": "Begin with a few breaths, then match your movements to the rhythm of your breathing.",
+    "label": "Read article",
+    "img": "practice.webp",
+    "width": 679,
+    "height": 507
+  },
+  "yellowstone-adventure": {
+    "topic": "Outdoors",
+    "extra": true,
+    "title": "Ten days in Yellowstone",
+    "time": "24 min",
+    "summary": "My backcountry journal, with photos and maps of the stretches I walked and the rides I hitched.",
+    "label": "Read article",
+    "img": "geyser.webp",
+    "width": 823,
+    "height": 760
+  },
+  "explore-the-universe-2175-ost": {
+    "topic": "Music",
+    "extra": true,
+    "title": "Scoring Explore the Universe 2175",
+    "time": "3 min",
+    "summary": "The soundtrack, track by track, from the first quiet moments of exploration to the bass that kicks in for combat.",
+    "label": "Read article",
+    "img": "soundtrack.webp",
+    "width": 1080,
+    "height": 720
+  },
+  "the-sirius-system-a-bright-neighbor": {
+    "topic": "Physics",
+    "extra": true,
+    "title": "Sirius A and its white dwarf companion",
+    "time": "17 min",
+    "summary": "Explore the observations and orbital data I used to build a binary star simulation.",
+    "label": "Read article",
+    "img": "sirius.webp",
+    "width": 760,
+    "height": 760
+  },
+  "the-anatomy-of-breath": {
+    "topic": "Anatomy",
+    "extra": true,
+    "title": "The anatomy of breath",
+    "time": "2 min",
+    "summary": "How paying attention to the exhale changed my yoga practice and the way I think about breathing.",
+    "label": "Read article",
+    "img": "breathing.webp",
+    "width": 768,
+    "height": 768
+  },
+  "elliots-4_2-flow-yoga-class_audio-recording": {
+    "topic": "Yoga",
+    "extra": true,
+    "title": "A flow yoga class you can play at home",
+    "time": "Audio",
+    "summary": "Press play and follow a recorded class, or download the audio to practice away from a screen.",
+    "label": "Listen to the class",
+    "img": "class-audio.webp",
+    "width": 760,
+    "height": 760
+  }
+}
