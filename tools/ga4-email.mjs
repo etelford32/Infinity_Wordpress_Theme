@@ -70,6 +70,8 @@ function toHtml(src) {
     else if (/^- /.test(l)) out.push(`<p style="${S.p}">• ${inline(l.slice(2))}</p>`);
     else if (/^> /.test(l)) out.push(`<p style="${S.p};background:#fef3c7;padding:8px 10px;border-radius:6px">${inline(l.slice(2))}</p>`);
     else if (/^_.*_$/.test(l.trim())) out.push(`<p style="${S.small}">${inline(l.trim().slice(1, -1))}</p>`);
+    else if (l === 'https://elliottelford.com/wp-admin/admin.php?page=infinity-home-articles')
+      out.push(`<p style="${S.p}"><a href="${l}" style="color:#4338ca;font-weight:600">Open the weekly article breakdown in WordPress →</a></p>`);
     else if (l.trim()) out.push(`<p style="${S.p}">${inline(l)}</p>`);
   }
   return `<!doctype html><html><body style="margin:0;background:#f5f6fa"><div style="max-width:720px;margin:0 auto;padding:24px;background:#ffffff">${out.join('\n')}</div></body></html>`;
@@ -104,10 +106,10 @@ const res = await fetch('https://api.resend.com/emails', {
     text: md,
   }),
 });
-const data = await res.json().catch(() => ({}));
+await res.body?.cancel().catch(() => {});
 if (!res.ok) {
-  // Resend's error never contains the report, so it is safe to log
-  console.error(`Resend refused the email (${res.status}): ${data.message || data.name || 'unknown error'}`);
+  // The provider response may contain recipient details.
+  console.error(`Resend refused the email (HTTP ${res.status}).`);
   process.exit(1);
 }
 console.log(`Sent "${title}" to ${to.length} recipient${to.length === 1 ? '' : 's'}.`);

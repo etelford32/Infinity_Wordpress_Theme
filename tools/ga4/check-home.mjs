@@ -36,9 +36,9 @@ async function check() {
   if (pair(historic)) console.log('Both article event names verified in processed reporting.');
   if (pair(checkRows(historic))) console.log('Labelled pair verified in processed reporting.');
   // Realtime can refuse combinations that are available in core reporting.
-  // Always query eventName alone first, independently of page-title support.
+  // Only claim per-article attribution from processed data.
   const limit = process.argv.includes('--wait') ? 28 : 1;
-  let titleSupported = true, confirmed = false, announced = new Set();
+  const announced = new Set();
   for (let i=0; i<limit; ++i) {
     let data;
     try {
@@ -55,27 +55,10 @@ async function check() {
       }
     }
     if (pair(data)) {
-      confirmed = true;
-      if (titleSupported) {
-        try {
-          const split = await post('runRealtimeReport', {...fields,dimensions:dims('eventName','unifiedScreenName')});
-          const qa = {rows:split.rows?.filter(r=>r.dimensionValues?.[1]?.value==='Homepage article check')};
-          if (pair(qa)) {
-            console.log('Confirmed the labelled homepage impression and click in GA4 Realtime.');
-            return;
-          }
-        } catch (e) {
-          titleSupported=false;
-          console.log('Optional Realtime title breakdown: ' + safeStatus(e));
-        }
-      }
-      if (!titleSupported || i>=3) break;
+      console.log('Verified both event names in Realtime without per-visit attribution.');
+      return;
     }
     if (i+1<limit) await wait(20000);
-  }
-  if (confirmed) {
-    console.log('Verified both event names in Realtime without per-visit attribution.');
-    return;
   }
   if (pair(historic)) {
     console.log('Verified processed homepage events only.');

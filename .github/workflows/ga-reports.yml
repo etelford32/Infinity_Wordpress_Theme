@@ -98,7 +98,7 @@ jobs:
         continue-on-error: true
         env:
           GA_SERVICE_ACCOUNT_KEY: ${{ secrets.GA_SERVICE_ACCOUNT_KEY }}
-        run: node tools/ga4-rollup.mjs --days 1 --compare lastweek --out "$RUNNER_TEMP/daily.md" --json "$RUNNER_TEMP/daily.json"
+        run: node tools/ga4-rollup.mjs --days 1 --home-articles --compare lastweek --out "$RUNNER_TEMP/daily.md" --json "$RUNNER_TEMP/daily.json"
 
       - name: Email daily rollup
         id: daily_email

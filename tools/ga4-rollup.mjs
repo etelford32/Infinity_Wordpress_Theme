@@ -37,6 +37,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { die, getToken, listAll, loadAccount, parseArgs } from './ga4/google.mjs';
+import { articleData, articleSection, articleWindow } from './ga4/home-articles.mjs';
 import { GoogleRequestError } from './ga4/http.mjs';
 import { build, failure, siteReport, table, unavailable } from './ga4/report.mjs';
 
@@ -55,6 +56,7 @@ const args = parseArgs(process.argv.slice(2), {
     '--config': { name: 'config' },
     '--title': { name: 'title' },
     '--tz': { name: 'tz' },
+    '--home-articles': { name: 'homeArticles', flag: true },
     '--discover': { name: 'discover', flag: true },
   },
 });
@@ -159,9 +161,26 @@ await Promise.all(sites.map(async (site) => {
   }
 }));
 
-const { md, json } = build(sites, results, {
+let { md, json } = build(sites, results, {
   days: DAYS, compare: args.compare, period: periodLabel(), title: args.title,
 });
+// Keep the scorecard inside the existing private daily message, never on stdout.
+const period = args.homeArticles && DAYS === 1 && args.out && articleWindow();
+if (period) {
+  let section;
+  try {
+    const data = await articleData(token, sites.find(site => site.hub), period);
+    section = articleSection(data);
+    json.homeArticles = data;
+  } catch (error) {
+    json.homeArticles = null;
+    json.errors.push({ site: 'hub', ...failure(error, 'homepage articles', null) });
+    if (json.status === 'complete') md = md.replace(/^# .+/, '$& — INCOMPLETE (homepage articles)');
+    json.status = 'incomplete';
+    section = '## Homepage articles\n> GA4 article data is unavailable. Check the private WordPress report.\n';
+  }
+  md = md.replace('\n## Traffic\n', () => '\n' + section + '\n## Traffic\n');
+}
 if (args.out) writeFileSync(args.out, md);
 if (args.json) writeFileSync(args.json, JSON.stringify(json, null, 2));
 if (!args.out) console.log(md);
