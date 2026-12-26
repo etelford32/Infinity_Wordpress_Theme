@@ -1,0 +1,25 @@
+name: Verify homepage collection
+on:
+  push:
+    branches: [claude/wordpress-threejs-theme-s3PrM]
+    paths: ['tools/ga4/check-home.mjs']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/claude/wordpress-threejs-theme-s3PrM'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: tools
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check a labelled homepage visit in GA4 Realtime
+        env:
+          GA_SERVICE_ACCOUNT_KEY: ${{ secrets.GA_SERVICE_ACCOUNT_KEY }}
+        run: node tools/ga4/check-home.mjs --wait
