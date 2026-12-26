@@ -76,7 +76,10 @@ function query($range, $dimensions, $metrics, $filters, $live = false) {
     $names = static fn($key) => ['name' => $key];
     $body = ['dimensions' => array_map($names, $dimensions), 'metrics' => array_map($names, $metrics),
              'dimensionFilter' => ['andGroup' => ['expressions' => $filters]], 'limit' => '10000'];
-    if (!$live) $body['dateRanges'] = [['startDate' => $range['startDate'], 'endDate' => $range['endDate']]];
+    if ($live) {
+        // Event names alone keep the realtime call independent of Core filter support.
+        unset($body['dimensionFilter']);
+    } else $body['dateRanges'] = [['startDate' => $range['startDate'], 'endDate' => $range['endDate']]];
     $data = infinity_net_http($url . ($live ? ':runRealtimeReport' : ':runReport'), $body, $token);
     return report_rows($data, $dimensions, $metrics);
 }
