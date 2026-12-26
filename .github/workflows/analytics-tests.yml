@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - 'inc/analytics-*.php'
+      - 'inc/orbit/analytics.php'
+      - 'tools/orbit-analytics-test.php'
       - 'assets/js/rum.js'
       - 'assets/js/quick-search.js'
       - 'tools/analytics-audience-test.php'
@@ -117,3 +119,7 @@ jobs:
           ! ls -a | grep -q wp-config-infinity
           cp "$RUNNER_TEMP/wp-config.orig" wp-config.php
           echo "installer OK"
+
+      - name: Check homepage article attribution and dashboard
+        run: |
+          INFINITY_ANALYTICS_TESTING=1 WP_TEST_ROOT="$RUNNER_TEMP/infinity-wordpress" php tools/orbit-analytics-test.php

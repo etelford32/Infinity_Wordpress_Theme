@@ -181,3 +181,7 @@ function start_page() {
     <body <?php body_class('infinity-orbit'); ?>>
     <?php wp_body_open();
 }
+
+if (is_admin() && is_readable(__DIR__ . '/analytics.php')) {
+    require_once __DIR__ . '/analytics.php';
+}
