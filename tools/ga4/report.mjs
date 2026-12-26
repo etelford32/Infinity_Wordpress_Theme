@@ -18,7 +18,7 @@ export function unavailable(site, error) {
   return { summary: null, inbound: null, outcomes: null, outbound: site.hub ? null : [], errors: [error] };
 }
 
-function rows(report, body, { topN = false } = {}) {
+export function rows(report, body, { topN = false } = {}) {
   const invalid = () => { throw new GoogleRequestError('INVALID_REPORT', { status: 200 }); };
   if (!Array.isArray(report.metricHeaders) || !Array.isArray(report.dimensionHeaders)) invalid();
   const dims = report.dimensionHeaders.map((h) => h.name);

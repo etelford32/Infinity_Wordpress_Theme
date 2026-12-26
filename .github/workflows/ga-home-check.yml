@@ -2,7 +2,7 @@ name: Verify homepage collection
 on:
   push:
     branches: [claude/wordpress-threejs-theme-s3PrM]
-    paths: ['tools/ga4/check-home.mjs']
+    paths: ['tools/ga4/check-home.mjs', 'tools/ga4-home.mjs']
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,3 +23,31 @@ jobs:
         env:
           GA_SERVICE_ACCOUNT_KEY: ${{ secrets.GA_SERVICE_ACCOUNT_KEY }}
         run: node tools/ga4/check-home.mjs --wait
+
+  # A single launch receipt. Further changes, manual checks and reruns never send.
+  launch-receipt:
+    if: >-
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/claude/wordpress-threejs-theme-s3PrM' &&
+      github.event.before == '96fe5159c9397d633f3d60121a1b2ae8fc50270a' &&
+      github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: tools
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Prepare homepage check privately
+        env:
+          GA_SERVICE_ACCOUNT_KEY: ${{ secrets.GA_SERVICE_ACCOUNT_KEY }}
+        run: node tools/ga4-home.mjs "$RUNNER_TEMP/home.md"
+      - name: Send to the existing rollup inbox
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          REPORT_EMAIL_TO: ${{ secrets.REPORT_EMAIL_TO }}
+          REPORT_EMAIL_FROM: ${{ secrets.REPORT_EMAIL_FROM }}
+        run: node tools/ga4-email.mjs "$RUNNER_TEMP/home.md"
