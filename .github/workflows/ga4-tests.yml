@@ -3,6 +3,7 @@ name: GA4 reporting tests
 on:
   pull_request:
     paths:
+      - 'assets/orbit/discovery.js'
       - 'tools/ga4/**'
       - 'tools/ga4-*.mjs'
       - 'tools/tests/**'
@@ -20,6 +21,7 @@ jobs:
         with:
           sparse-checkout: |
             tools
+            assets/orbit
             .github/workflows
       - uses: actions/setup-node@v4
         with:

@@ -11,7 +11,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Theme version
-define('INFINITY_VERSION', '3.31.0');
+define('INFINITY_VERSION', '3.31.1');
 
 // Theme directory paths
 define('INFINITY_DIR', get_template_directory());
